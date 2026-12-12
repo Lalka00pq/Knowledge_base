@@ -26,51 +26,55 @@ def triangular_membership(value: float, low: float, center: float, high: float) 
 
 
 CRITERIA = (
-    ("pay", "Pay", "Уровень оплаты"),
-    ("biz", "BizTask", "Бизнес-задачи"),
-    ("research", "ResearchTask", "Исследовательские задачи"),
-    ("growth", "Growth", "Карьерный рост"),
-    ("format", "Format", "Гибрид / удалёнка"),
+    ("pay", "Оплата", "Уровень оплаты"),
+    ("biz", "Бизнес‑задачи", "Влияние на задачи бизнеса"),
+    ("research", "Исследовательская работа", "Интерес к научным задачам"),
+    ("growth", "Рост", "Карьерный рост"),
+    ("format", "Формат", "Гибрид или удалённая работа"),
 )
 
 SCENARIOS = (
     {
         "id": "ml",
-        "name": "ML Engineer",
+        "name": "Инженер машинного обучения",
         "track": "T_ind",
+        "track_name": "Промышленный трек",
         "pay": 0.85,
         "biz": 0.90,
         "research": 0.45,
         "growth": 0.80,
         "format": 0.85,
-        "grade": "Middle+",
+        "grade": "Средний и выше",
     },
     {
         "id": "ai",
-        "name": "AI Engineer",
+        "name": "Инженер искусственного интеллекта",
         "track": "T_ind",
+        "track_name": "Промышленный трек",
         "pay": 0.80,
         "biz": 0.95,
         "research": 0.55,
         "growth": 0.85,
         "format": 0.80,
-        "grade": "Middle+",
+        "grade": "Средний и выше",
     },
     {
         "id": "mlops",
-        "name": "MLOps Engineer",
+        "name": "Инженер операций машинного обучения",
         "track": "T_ind",
+        "track_name": "Промышленный трек",
         "pay": 0.88,
         "biz": 0.80,
         "research": 0.25,
         "growth": 0.75,
         "format": 0.90,
-        "grade": "Middle+",
+        "grade": "Средний и выше",
     },
     {
         "id": "postgrad",
         "name": "Аспирантура",
         "track": "T_acad",
+        "track_name": "Академический трек",
         "pay": 0.35,
         "biz": 0.20,
         "research": 0.95,
@@ -81,7 +85,12 @@ SCENARIOS = (
 )
 
 
-def calculate(weights: dict[str, float], desired_salary: float, selected_ids: list[str]) -> list[dict]:
+def calculate(
+    weights: dict[str, float],
+    desired_salary: float,
+    selected_ids: list[str],
+    custom_scenarios: list[dict] | None = None,
+) -> list[dict]:
     salary_membership = lambda salary: triangular_membership(
         desired_salary,
         0,
@@ -90,7 +99,8 @@ def calculate(weights: dict[str, float], desired_salary: float, selected_ids: li
     )
 
     results = []
-    for scenario in SCENARIOS:
+    available_scenarios = list(SCENARIOS) + (custom_scenarios or [])
+    for scenario in available_scenarios:
         if scenario["id"] not in selected_ids:
             continue
 
@@ -110,17 +120,17 @@ def calculate(weights: dict[str, float], desired_salary: float, selected_ids: li
 
         if scenario["track"] == "T_ind":
             premises = [
-                "P1: Вариант относится к промышленному треку T_ind.",
-                "P2: Имеются бизнес-задачи BizTask и подходящий грейд.",
+                "Посылка 1: вариант относится к промышленному треку.",
+                "Посылка 2: имеются влияние на бизнес-задачи и подходящий уровень.",
             ]
-            inference = "По частноутвердительному суждению I существует целевой вариант с Pay ∧ BizTask."
+            inference = "По частноутвердительному суждению I существует целевой вариант с оплатой и бизнес-задачами."
             judgement = "I"
         else:
             premises = [
-                "P1: Вариант относится к академическому треку T_acad.",
-                "P2: Наличие ResearchTask высокое; уровень Pay может быть ниже.",
+                "Посылка 1: вариант относится к академическому треку.",
+                "Посылка 2: исследовательская работа выражена; уровень оплаты может быть ниже.",
             ]
-            inference = "По суждению O исследовательская ориентация не гарантирует Pay на старте."
+            inference = "По суждению O исследовательская ориентация не гарантирует высокую оплату на старте."
             judgement = "O"
 
         results.append(
@@ -149,6 +159,7 @@ def index(request: Request) -> HTMLResponse:
             "weights": default_weights,
             "desired_salary": 120,
             "selected_ids": ["ml", "ai", "mlops", "postgrad"],
+            "custom_scenarios": [],
             "results": None,
         },
     )
@@ -164,6 +175,14 @@ def evaluate(
     research_weight: float = Form(...),
     growth_weight: float = Form(...),
     format_weight: float = Form(...),
+    custom_names: list[str] = Form(default=[]),
+    custom_tracks: list[str] = Form(default=[]),
+    custom_grades: list[str] = Form(default=[]),
+    custom_pays: list[float] = Form(default=[]),
+    custom_biz: list[float] = Form(default=[]),
+    custom_research: list[float] = Form(default=[]),
+    custom_growth: list[float] = Form(default=[]),
+    custom_formats: list[float] = Form(default=[]),
 ) -> HTMLResponse:
     weights = {
         "pay": max(0.0, pay_weight),
@@ -172,14 +191,36 @@ def evaluate(
         "growth": max(0.0, growth_weight),
         "format": max(0.0, format_weight),
     }
-    results = calculate(weights, desired_salary, selected_ids)
+    custom_scenarios = []
+    for index, name in enumerate(custom_names):
+        name = name.strip()
+        if not name:
+            continue
+        track = custom_tracks[index] if index < len(custom_tracks) else "T_ind"
+        custom_scenarios.append(
+            {
+                "id": f"custom-{index}",
+                "name": name,
+                "track": track,
+                "track_name": "Промышленный трек" if track == "T_ind" else "Академический трек",
+                "pay": (custom_pays[index] if index < len(custom_pays) else 50) / 100,
+                "biz": (custom_biz[index] if index < len(custom_biz) else 50) / 100,
+                "research": (custom_research[index] if index < len(custom_research) else 50) / 100,
+                "growth": (custom_growth[index] if index < len(custom_growth) else 50) / 100,
+                "format": (custom_formats[index] if index < len(custom_formats) else 50) / 100,
+                "grade": custom_grades[index].strip() if index < len(custom_grades) and custom_grades[index].strip() else "Не указан",
+            }
+        )
+
+    results = calculate(weights, desired_salary, selected_ids, custom_scenarios)
+    available_scenarios = list(SCENARIOS) + custom_scenarios
 
     return templates.TemplateResponse(
         request,
         "index.html",
         {
             "criteria": CRITERIA,
-            "scenarios": SCENARIOS,
+            "scenarios": available_scenarios,
             "weights": {
                 "pay": pay_weight,
                 "biz": biz_weight,
@@ -189,6 +230,7 @@ def evaluate(
             },
             "desired_salary": desired_salary,
             "selected_ids": selected_ids,
+            "custom_scenarios": custom_scenarios,
             "results": results,
         },
     )

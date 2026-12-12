@@ -4,6 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Карьерная СППР</title>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$']]
+      },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" defer></script>
   <style>
     :root { --ink:#172033; --muted:#667085; --line:#dfe4ec; --brand:#315bef; --paper:#fff; --bg:#f4f6fa; }
     * { box-sizing:border-box; }
@@ -29,25 +39,58 @@
     .step { min-height:82px; border:1px solid var(--line); border-radius:8px; padding:10px; background:#fbfcfe; }
     .arrow { color:#98a2b3; }
     .formula { color:var(--muted); font-size:13px; }
+    .math { margin:6px 0; overflow-x:auto; }
+    .math-line { color:var(--muted); font-size:13px; }
     .square { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
     .square span { border:1px solid var(--line); border-radius:7px; padding:6px 8px; }
     .empty { color:var(--muted); padding:18px 0; }
+    .architecture { display:grid; gap:0; margin-bottom:18px; }
+    .process-flow { display:grid; grid-template-columns:1fr 34px 1fr 34px 1fr 34px 1fr 34px 1fr; align-items:center; margin:0 0 18px; }
+    .process-flow .step-title { border:1px solid var(--line); border-radius:10px; background:var(--paper); padding:12px 8px; text-align:center; min-height:78px; display:flex; flex-direction:column; justify-content:center; }
+    .process-arrow { text-align:center; color:#98a2b3; }
+    .architecture-step { border:1px solid var(--line); border-radius:10px; background:#fbfcfe; padding:12px; text-align:center; }
+    .architecture-arrow { height:28px; display:flex; align-items:center; justify-content:center; color:#98a2b3; }
+    .custom-block { border:1px solid var(--line); border-radius:10px; padding:12px; margin-top:10px; }
+    .custom-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .custom-grid input, .custom-grid select { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px; }
+    .secondary-button { border:1px solid var(--brand); background:white; color:var(--brand); margin-top:10px; }
+    .remove-button { margin-top:8px; border:1px solid #cfd6e4; background:white; color:#667085; }
     @media (max-width:760px) {
       .grid { grid-template-columns:1fr; }
       .chain { grid-template-columns:1fr; }
       .arrow { text-align:center; }
+      .custom-grid { grid-template-columns:1fr; }
+      .process-flow { grid-template-columns:1fr; }
+      .process-arrow { height:24px; }
     }
   </style>
 </head>
 <body>
   <main class="wrap">
     <h1>Выбор карьерного пути после магистратуры</h1>
-    <p class="subtitle">Предметная область: ИИ/ML, горизонт 1–3 года. Универсум U разделён на T_ind и T_acad.</p>
+    <p class="subtitle">Предметная область: искусственный интеллект и машинное обучение, горизонт 1–3 года. Универсум разделён на промышленный и академический треки.</p>
+    <section class="process-flow" aria-label="Структура системы">
+      <div class="step-title"><strong>Ввод данных пользователя</strong><small>Предпочтения и веса</small></div>
+      <div class="process-arrow">↓</div>
+      <div class="step-title"><strong>База вариантов</strong><small>Встроенные и свои направления</small></div>
+      <div class="process-arrow">↓</div>
+      <div class="step-title"><strong>Модуль обработки знаний</strong><small>Критерии и логика</small></div>
+      <div class="process-arrow">↓</div>
+      <div class="step-title"><strong>Модуль принятия решения</strong><small>Нечёткая оценка</small></div>
+      <div class="process-arrow">↓</div>
+      <div class="step-title"><strong>Результат пользователя</strong><small>Рейтинг и объяснение</small></div>
+    </section>
 
     <form method="post">
       <div class="grid">
         <section class="card">
-          <h2>Параметры выбора</h2>
+          <h2>Ввод данных пользователя</h2>
+          <div class="architecture">
+            <div class="architecture-step"><strong>Предпочтения и важность критериев</strong></div>
+            <div class="architecture-arrow">↓</div>
+            <div class="architecture-step"><strong>База вариантов</strong><br><small>Встроенные и заданные пользователем направления</small></div>
+          </div>
+
           <div class="field">
             <label for="desired_salary">Желаемый уровень оплаты<small>условные единицы / месяц</small></label>
             <input id="desired_salary" name="desired_salary" type="number" min="0" step="1" value="{{ desired_salary }}">
@@ -66,10 +109,33 @@
             <label class="check">
               <input type="checkbox" name="selected_ids" value="{{ scenario.id }}"
                      {% if scenario.id in selected_ids %}checked{% endif %}>
-              <span><strong>{{ scenario.name }}</strong><br><small>{{ scenario.track }} · Grade: {{ scenario.grade }}</small></span>
+              <span><strong>{{ scenario.name }}</strong><br><small>{{ scenario.track_name }} · Уровень: {{ scenario.grade }}</small></span>
             </label>
             {% endfor %}
           </div>
+
+          <h2 style="margin-top:18px">Ваши направления деятельности</h2>
+          <div id="custom-container">
+            {% for custom in custom_scenarios %}
+            <div class="custom-block">
+              <div class="custom-grid">
+                <input name="custom_names" type="text" required value="{{ custom.name }}" placeholder="Название направления">
+                <select name="custom_tracks">
+                  <option value="T_ind" {% if custom.track == 'T_ind' %}selected{% endif %}>Промышленный трек</option>
+                  <option value="T_acad" {% if custom.track == 'T_acad' %}selected{% endif %}>Академический трек</option>
+                </select>
+                <input name="custom_grades" type="text" value="{{ custom.grade }}" placeholder="Уровень">
+                <input name="custom_pays" type="number" min="0" max="100" value="{{ (custom.pay * 100)|round|int }}" placeholder="Оплата, 0–100">
+                <input name="custom_biz" type="number" min="0" max="100" value="{{ (custom.biz * 100)|round|int }}" placeholder="Бизнес-задачи, 0–100">
+                <input name="custom_research" type="number" min="0" max="100" value="{{ (custom.research * 100)|round|int }}" placeholder="Исследования, 0–100">
+                <input name="custom_growth" type="number" min="0" max="100" value="{{ (custom.growth * 100)|round|int }}" placeholder="Рост, 0–100">
+                <input name="custom_formats" type="number" min="0" max="100" value="{{ (custom.format * 100)|round|int }}" placeholder="Гибкий формат, 0–100">
+              </div>
+              <button type="button" class="remove-button" onclick="this.parentElement.remove()">Удалить направление</button>
+            </div>
+            {% endfor %}
+          </div>
+          <button type="button" class="secondary-button" onclick="addCustomDirection()">Добавить своё направление</button>
           <div style="margin-top:14px"><button type="submit">Рассчитать карьерные варианты</button></div>
         </section>
 
@@ -85,7 +151,8 @@
               <div class="result-head">
                 <div>
                   <strong>{{ loop.index }}. {{ item.name }}</strong>
-                  <div class="formula">{{ item.track }} · {{ item.grade }} · Degree of membership = {{ item.membership }}</div>
+                  <div class="formula">{{ item.track_name }} · Уровень: {{ item.grade }}</div>
+                  <div class="math">$$\mu_{\text{итоговая}} = {{ item.membership }}$$</div>
                 </div>
                 <span class="badge">{{ (item.membership * 100)|round(1) }}%</span>
               </div>
@@ -100,16 +167,17 @@
                 <div class="arrow">→</div>
                 <div class="step">
                   <strong>Нечёткая оценка</strong><br>
-                  μPay = {{ item.salary_membership }}<br>μитог = {{ item.membership }}
+                  <div class="math-line">$$\mu_{\text{оплата}} = {{ item.salary_membership }}$$</div>
+                  <div class="math-line">$$\mu_{\text{итоговая}} = {{ item.membership }}$$</div>
                 </div>
               </div>
 
               <div class="square">
                 <strong>Квадрат суждений:</strong>
-                <span>A: ∀x (InDomain → Pay ∧ BizTask)</span>
-                <span>E: ∀x ¬(Pay ∧ BizTask)</span>
-                <span>I: ∃x (Pay ∧ BizTask)</span>
-                <span>O: ∃x ¬Pay</span>
+                <span>$$A:\ \forall x\,(\text{В предметной области}(x)\rightarrow(\text{Оплата}(x)\land\text{Бизнес-задачи}(x)))$$</span>
+                <span>$$E:\ \forall x\,\neg(\text{Оплата}(x)\land\text{Бизнес-задачи}(x))$$</span>
+                <span>$$I:\ \exists x\,(\text{Оплата}(x)\land\text{Бизнес-задачи}(x))$$</span>
+                <span>$$O:\ \exists x\,\neg\text{Оплата}(x)$$</span>
                 <span><strong>Применено: {{ item.judgement }}</strong></span>
               </div>
             </article>
@@ -119,5 +187,29 @@
       </div>
     </form>
   </main>
+  <template id="custom-template">
+    <div class="custom-block">
+      <div class="custom-grid">
+        <input name="custom_names" type="text" required placeholder="Название направления">
+        <select name="custom_tracks">
+          <option value="T_ind">Промышленный трек</option>
+          <option value="T_acad">Академический трек</option>
+        </select>
+        <input name="custom_grades" type="text" placeholder="Уровень, например Средний+">
+        <input name="custom_pays" type="number" min="0" max="100" value="50" placeholder="Оплата, 0–100">
+        <input name="custom_biz" type="number" min="0" max="100" value="50" placeholder="Бизнес-задачи, 0–100">
+        <input name="custom_research" type="number" min="0" max="100" value="50" placeholder="Исследования, 0–100">
+        <input name="custom_growth" type="number" min="0" max="100" value="50" placeholder="Рост, 0–100">
+        <input name="custom_formats" type="number" min="0" max="100" value="50" placeholder="Гибкий формат, 0–100">
+      </div>
+      <button type="button" class="remove-button" onclick="this.parentElement.remove()">Удалить направление</button>
+    </div>
+  </template>
+  <script>
+    function addCustomDirection() {
+      const template = document.getElementById('custom-template');
+      document.getElementById('custom-container').appendChild(template.content.cloneNode(true));
+    }
+  </script>
 </body>
 </html>
