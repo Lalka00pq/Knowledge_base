@@ -71,8 +71,8 @@ class RuleAndLogicTests(unittest.TestCase):
     def test_builtin_ml_is_target_and_inference_is_traceable(self):
         result = evaluate_scenario(SCENARIOS[0], 120)
         self.assertTrue(result["target"])
-        self.assertIn("R3", result["inference"])
-        self.assertIn("I (T_ind)", result["judgement"])
+        self.assertIn("П3", result["inference"])
+        self.assertIn("I (промышленный трек)", result["judgement"])
 
     def test_zero_industrial_custom_is_not_target_and_is_o_witness(self):
         results = calculate(
@@ -83,9 +83,9 @@ class RuleAndLogicTests(unittest.TestCase):
         )
         custom = next(item for item in results if item["id"] == "custom-0")
         self.assertFalse(custom["target"])
-        self.assertIn("O (T_ind)", custom["judgement"])
-        self.assertNotIn("I (T_ind) — истина", custom["judgement"])
-        self.assertIn("R3 не применимо", custom["inference"])
+        self.assertIn("O (промышленный трек)", custom["judgement"])
+        self.assertNotIn("I (промышленный трек)", custom["judgement"])
+        self.assertIn("П3 не применимо", custom["inference"])
 
     def test_format_and_junior_reject_custom(self):
         result = evaluate_scenario(
@@ -93,7 +93,7 @@ class RuleAndLogicTests(unittest.TestCase):
             120,
         )
         self.assertFalse(result["target"])
-        self.assertIn("Format(x)", result["inference"])
+        self.assertIn("Формат(x)", result["inference"])
 
     def test_data_only_is_out_of_domain(self):
         result = evaluate_scenario(custom_scenario(work_type="data"), 120)

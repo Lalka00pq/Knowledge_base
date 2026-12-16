@@ -95,6 +95,13 @@ def evaluate(
         )
         if work_type not in {"full", "data"}:
             work_type = "full"
+        grade = (
+            custom_grades[index].strip()
+            if index < len(custom_grades) and custom_grades[index].strip()
+            else "Не указан"
+        )
+        for latin in ("Junior", "junior", "JUNIOR"):
+            grade = grade.replace(latin, "Джуниор")
         custom_scenarios.append(
             {
                 "id": f"custom-{index}",
@@ -124,11 +131,7 @@ def evaluate(
                     custom_formats[index] if index < len(custom_formats) else "50"
                 )
                 / 100,
-                "grade": (
-                    custom_grades[index].strip()
-                    if index < len(custom_grades) and custom_grades[index].strip()
-                    else "Не указан"
-                ),
+                "grade": grade,
             }
         )
 

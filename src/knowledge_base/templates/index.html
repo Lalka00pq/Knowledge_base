@@ -157,10 +157,10 @@
                   <option value="T_acad" {% if custom.track == 'T_acad' %}selected{% endif %}>Академический трек</option>
                 </select>
                 <select name="custom_work_types">
-                  <option value="full" {% if custom.work_type != 'data' %}selected{% endif %}>Полный цикл ML/AI</option>
+                  <option value="full" {% if custom.work_type != 'data' %}selected{% endif %}>Полный цикл машинного обучения и ИИ</option>
                   <option value="data" {% if custom.work_type == 'data' %}selected{% endif %}>Только работа с данными (вне области)</option>
                 </select>
-                <input name="custom_grades" type="text" value="{{ custom.grade }}" placeholder="Уровень (не Junior)">
+                <input name="custom_grades" type="text" value="{{ custom.grade }}" placeholder="Уровень (не Джуниор)">
                 <input name="custom_pays" type="number" min="0" max="100" value="{{ (custom.pay * 100)|round|int }}" placeholder="Оплата, 0–100">
                 <input name="custom_biz" type="number" min="0" max="100" value="{{ (custom.biz * 100)|round|int }}" placeholder="Бизнес-задачи, 0–100">
                 <input name="custom_research" type="number" min="0" max="100" value="{{ (custom.research * 100)|round|int }}" placeholder="Исследования, 0–100">
@@ -288,10 +288,10 @@
           <option value="T_acad">Академический трек</option>
         </select>
         <select name="custom_work_types">
-          <option value="full">Полный цикл ML/AI</option>
+          <option value="full">Полный цикл машинного обучения и ИИ</option>
           <option value="data">Только работа с данными (вне области)</option>
         </select>
-        <input name="custom_grades" type="text" placeholder="Уровень (не Junior)">
+        <input name="custom_grades" type="text" placeholder="Уровень (не Джуниор)">
         <input name="custom_pays" type="number" min="0" max="100" value="50" placeholder="Оплата, 0–100">
         <input name="custom_biz" type="number" min="0" max="100" value="50" placeholder="Бизнес-задачи, 0–100">
         <input name="custom_research" type="number" min="0" max="100" value="50" placeholder="Исследования, 0–100">

@@ -175,22 +175,22 @@ def build_facts(scenario: dict, memberships: dict[str, float]) -> dict:
 
 RULES = [
     {
-        "id": "R1",
-        "text": "DataOnly(x) → ¬InDomain(x)",
+        "id": "П1",
+        "text": "Только данные(x) → ¬В предметной области(x)",
         "when": lambda f: f["data_only"],
-        "premises": [("data_only", True, "DataOnly(x)")],
+        "premises": [("data_only", True, "Только данные(x)")],
         "then": {"in_domain": False},
     },
     {
-        "id": "R2",
-        "text": "¬InDomain(x) → ¬Target(x)",
+        "id": "П2",
+        "text": "¬В предметной области(x) → ¬Целевой путь(x)",
         "when": lambda f: not f["in_domain"],
-        "premises": [("in_domain", False, "InDomain(x)")],
+        "premises": [("in_domain", False, "В предметной области(x)")],
         "then": {"target": False},
     },
     {
-        "id": "R3",
-        "text": "T_ind(x) ∧ InDomain(x) ∧ Pay(x) ∧ BizTask(x) ∧ Format(x) ∧ AcceptableGrade(x) → Target(x)",
+        "id": "П3",
+        "text": "Промышленный трек(x) ∧ В предметной области(x) ∧ Оплата(x) ∧ Бизнес-задачи(x) ∧ Формат(x) ∧ Допустимый грейд(x) → Целевой путь(x)",
         "when": lambda f: (
             f["track_ind"]
             and f["in_domain"]
@@ -200,18 +200,18 @@ RULES = [
             and f["grade_ok"]
         ),
         "premises": [
-            ("track_ind", True, "T_ind(x)"),
-            ("in_domain", True, "InDomain(x)"),
-            ("pay", True, "Pay(x)"),
-            ("biz", True, "BizTask(x)"),
-            ("format", True, "Format(x)"),
-            ("grade_ok", True, "AcceptableGrade(x)"),
+            ("track_ind", True, "Промышленный трек(x)"),
+            ("in_domain", True, "В предметной области(x)"),
+            ("pay", True, "Оплата(x)"),
+            ("biz", True, "Бизнес-задачи(x)"),
+            ("format", True, "Формат(x)"),
+            ("grade_ok", True, "Допустимый грейд(x)"),
         ],
         "then": {"target": True},
     },
     {
-        "id": "R4",
-        "text": "T_acad(x) ∧ InDomain(x) ∧ ResearchTask(x) ∧ Format(x) ∧ AcceptableGrade(x) → Target(x)",
+        "id": "П4",
+        "text": "Академический трек(x) ∧ В предметной области(x) ∧ Исследовательская работа(x) ∧ Формат(x) ∧ Допустимый грейд(x) → Целевой путь(x)",
         "when": lambda f: (
             f["track_acad"]
             and f["in_domain"]
@@ -220,66 +220,66 @@ RULES = [
             and f["grade_ok"]
         ),
         "premises": [
-            ("track_acad", True, "T_acad(x)"),
-            ("in_domain", True, "InDomain(x)"),
-            ("research", True, "ResearchTask(x)"),
-            ("format", True, "Format(x)"),
-            ("grade_ok", True, "AcceptableGrade(x)"),
+            ("track_acad", True, "Академический трек(x)"),
+            ("in_domain", True, "В предметной области(x)"),
+            ("research", True, "Исследовательская работа(x)"),
+            ("format", True, "Формат(x)"),
+            ("grade_ok", True, "Допустимый грейд(x)"),
         ],
         "then": {"target": True},
     },
     {
-        "id": "R5",
-        "text": "T_ind(x) ∧ InDomain(x) ∧ Pay(x) ∧ BizTask(x) → I (T_ind)",
+        "id": "П5",
+        "text": "Промышленный трек(x) ∧ В предметной области(x) ∧ Оплата(x) ∧ Бизнес-задачи(x) → I (промышленный трек)",
         "when": lambda f: f["track_ind"] and f["in_domain"] and f["pay_and_biz"],
         "premises": [
-            ("track_ind", True, "T_ind(x)"),
-            ("in_domain", True, "InDomain(x)"),
-            ("pay_and_biz", True, "Pay(x) ∧ BizTask(x)"),
+            ("track_ind", True, "Промышленный трек(x)"),
+            ("in_domain", True, "В предметной области(x)"),
+            ("pay_and_biz", True, "Оплата(x) ∧ Бизнес-задачи(x)"),
         ],
         "then": {"witness_i_ind": True},
     },
     {
-        "id": "R6",
-        "text": "T_acad(x) ∧ InDomain(x) ∧ ResearchTask(x) → I (T_acad)",
+        "id": "П6",
+        "text": "Академический трек(x) ∧ В предметной области(x) ∧ Исследовательская работа(x) → I (академический трек)",
         "when": lambda f: f["track_acad"] and f["in_domain"] and f["research"],
         "premises": [
-            ("track_acad", True, "T_acad(x)"),
-            ("in_domain", True, "InDomain(x)"),
-            ("research", True, "ResearchTask(x)"),
+            ("track_acad", True, "Академический трек(x)"),
+            ("in_domain", True, "В предметной области(x)"),
+            ("research", True, "Исследовательская работа(x)"),
         ],
         "then": {"witness_i_acad": True},
     },
     {
-        "id": "R7",
-        "text": "T_ind(x) ∧ InDomain(x) ∧ ¬(Pay(x) ∧ BizTask(x)) → O (T_ind)",
+        "id": "П7",
+        "text": "Промышленный трек(x) ∧ В предметной области(x) ∧ ¬(Оплата(x) ∧ Бизнес-задачи(x)) → O (промышленный трек)",
         "when": lambda f: f["track_ind"] and f["in_domain"] and not f["pay_and_biz"],
         "premises": [
-            ("track_ind", True, "T_ind(x)"),
-            ("in_domain", True, "InDomain(x)"),
-            ("pay_and_biz", False, "Pay(x) ∧ BizTask(x)"),
+            ("track_ind", True, "Промышленный трек(x)"),
+            ("in_domain", True, "В предметной области(x)"),
+            ("pay_and_biz", False, "Оплата(x) ∧ Бизнес-задачи(x)"),
         ],
         "then": {"witness_o_ind": True},
     },
     {
-        "id": "R8",
-        "text": "T_acad(x) ∧ InDomain(x) ∧ ¬ResearchTask(x) → O (T_acad)",
+        "id": "П8",
+        "text": "Академический трек(x) ∧ В предметной области(x) ∧ ¬Исследовательская работа(x) → O (академический трек)",
         "when": lambda f: f["track_acad"] and f["in_domain"] and not f["research"],
         "premises": [
-            ("track_acad", True, "T_acad(x)"),
-            ("in_domain", True, "InDomain(x)"),
-            ("research", False, "ResearchTask(x)"),
+            ("track_acad", True, "Академический трек(x)"),
+            ("in_domain", True, "В предметной области(x)"),
+            ("research", False, "Исследовательская работа(x)"),
         ],
         "then": {"witness_o_acad": True},
     },
     {
-        "id": "R9",
-        "text": "T_acad(x) ∧ InDomain(x) ∧ ¬Pay(x) → O_pay (T_acad)",
+        "id": "П9",
+        "text": "Академический трек(x) ∧ В предметной области(x) ∧ ¬Оплата(x) → O (оплата, академический трек)",
         "when": lambda f: f["track_acad"] and f["in_domain"] and not f["pay"],
         "premises": [
-            ("track_acad", True, "T_acad(x)"),
-            ("in_domain", True, "InDomain(x)"),
-            ("pay", False, "Pay(x)"),
+            ("track_acad", True, "Академический трек(x)"),
+            ("in_domain", True, "В предметной области(x)"),
+            ("pay", False, "Оплата(x)"),
         ],
         "then": {"witness_o_pay": True},
     },
@@ -319,36 +319,40 @@ def fact_labels(scenario: dict, memberships: dict[str, float], facts: dict) -> d
     def truth(value: bool) -> str:
         return "истина" if value else "ложь"
 
+    grade = str(scenario.get("grade", "") or "")
+    for latin in ("Junior", "junior", "JUNIOR"):
+        grade = grade.replace(latin, "Джуниор")
+
     return {
-        "track_ind": f"T_ind(x) — {truth(facts['track_ind'])}",
-        "track_acad": f"T_acad(x) — {truth(facts['track_acad'])}",
-        "data_only": f"DataOnly(x) — {truth(facts['data_only'])}",
-        "in_domain": f"InDomain(x) — {truth(facts['in_domain'])}",
+        "track_ind": f"Промышленный трек(x) — {truth(facts['track_ind'])}",
+        "track_acad": f"Академический трек(x) — {truth(facts['track_acad'])}",
+        "data_only": f"Только данные(x) — {truth(facts['data_only'])}",
+        "in_domain": f"В предметной области(x) — {truth(facts['in_domain'])}",
         "pay": (
-            f"Pay(x): μ={memberships['pay']:.2f} ≥ {THRESHOLDS['pay']:.2f} "
+            f"Оплата(x): μ={memberships['pay']:.2f} ≥ {THRESHOLDS['pay']:.2f} "
             f"— {truth(facts['pay'])}"
         ),
         "biz": (
-            f"BizTask(x): μ={memberships['biz']:.2f} ≥ {THRESHOLDS['biz']:.2f} "
+            f"Бизнес-задачи(x): μ={memberships['biz']:.2f} ≥ {THRESHOLDS['biz']:.2f} "
             f"— {truth(facts['biz'])}"
         ),
         "research": (
-            f"ResearchTask(x): μ={memberships['research']:.2f} ≥ "
+            f"Исследовательская работа(x): μ={memberships['research']:.2f} ≥ "
             f"{THRESHOLDS['research']:.2f} — {truth(facts['research'])}"
         ),
         "growth": (
-            f"Growth(x): μ={memberships['growth']:.2f} ≥ {THRESHOLDS['growth']:.2f} "
+            f"Рост(x): μ={memberships['growth']:.2f} ≥ {THRESHOLDS['growth']:.2f} "
             f"— {truth(facts['growth'])}"
         ),
         "format": (
-            f"Format(x): μ={memberships['format']:.2f} ≥ {THRESHOLDS['format']:.2f} "
+            f"Формат(x): μ={memberships['format']:.2f} ≥ {THRESHOLDS['format']:.2f} "
             f"— {truth(facts['format'])}"
         ),
         "grade_ok": (
-            f"AcceptableGrade(x) ({scenario.get('grade', '')}) — {truth(facts['grade_ok'])}"
+            f"Допустимый грейд(x) ({grade}) — {truth(facts['grade_ok'])}"
         ),
-        "pay_and_biz": f"Pay(x) ∧ BizTask(x) — {truth(facts['pay_and_biz'])}",
-        "target": f"Target(x) — {truth(bool(facts['target']))}",
+        "pay_and_biz": f"Оплата(x) ∧ Бизнес-задачи(x) — {truth(facts['pay_and_biz'])}",
+        "target": f"Целевой путь(x) — {truth(bool(facts['target']))}",
     }
 
 
@@ -376,44 +380,49 @@ def evaluate_scenario(scenario: dict, desired_salary: float) -> dict:
         facts["target"] = False
     target = bool(facts["target"])
 
-    target_rule = RULE_BY_ID["R3"] if facts["track_ind"] else RULE_BY_ID["R4"]
+    target_rule = RULE_BY_ID["П3"] if facts["track_ind"] else RULE_BY_ID["П4"]
     target_rows = format_premises(target_rule, facts, labels)
     failed = [row["text"] for row in target_rows if not row["truth"]]
 
     witnesses = []
     if facts["witness_i_ind"]:
         witnesses.append(
-            "I (T_ind) — истина: свидетель ∃x(T_ind ∧ InDomain ∧ Pay ∧ BizTask)"
+            "I (промышленный трек) — истина: свидетель ∃x ∈ T_пром "
+            "(В предметной области(x) ∧ Оплата(x) ∧ Бизнес-задачи(x))"
         )
     if facts["witness_o_ind"]:
         witnesses.append(
-            "O (T_ind) — истина: свидетель ∃x(T_ind ∧ InDomain ∧ ¬(Pay ∧ BizTask))"
+            "O (промышленный трек) — истина: свидетель ∃x ∈ T_пром "
+            "(В предметной области(x) ∧ ¬(Оплата(x) ∧ Бизнес-задачи(x)))"
         )
     if facts["witness_i_acad"]:
         witnesses.append(
-            "I (T_acad) — истина: свидетель ∃x(T_acad ∧ InDomain ∧ ResearchTask)"
+            "I (академический трек) — истина: свидетель ∃x ∈ T_акад "
+            "(В предметной области(x) ∧ Исследовательская работа(x))"
         )
     if facts["witness_o_acad"]:
         witnesses.append(
-            "O (T_acad) — истина: свидетель ∃x(T_acad ∧ InDomain ∧ ¬ResearchTask)"
+            "O (академический трек) — истина: свидетель ∃x ∈ T_акад "
+            "(В предметной области(x) ∧ ¬Исследовательская работа(x))"
         )
     if facts["witness_o_pay"]:
         witnesses.append(
-            "O_pay (T_acad) — истина: свидетель ∃x(T_acad ∧ InDomain ∧ ¬Pay)"
+            "O (оплата, академический трек) — истина: свидетель ∃x ∈ T_акад "
+            "(В предметной области(x) ∧ ¬Оплата(x))"
         )
 
     if not facts["in_domain"]:
         premises = [
-            "✓ DataOnly(x) — истина",
-            "✗ InDomain(x) — ложь",
-            "✓ ¬Target(x) — истина",
+            "✓ Только данные(x) — истина",
+            "✗ В предметной области(x) — ложь",
+            "✓ ¬Целевой путь(x) — истина",
         ]
         inference = (
-            "R1: DataOnly(x) → ¬InDomain(x). "
-            "R2: ¬InDomain(x) → ¬Target(x). Вариант вне предметной области."
+            "П1: Только данные(x) → ¬В предметной области(x). "
+            "П2: ¬В предметной области(x) → ¬Целевой путь(x). Вариант вне предметной области."
         )
         judgement = (
-            "Вне универсума: DataOnly(x) ⇒ ¬InDomain(x); "
+            "Вне универсума: Только данные(x) ⇒ ¬В предметной области(x); "
             "суждения A/E/I/O к варианту не применяются."
         )
         rejected = ["работа только с данными — вне предметной области"]
@@ -424,26 +433,26 @@ def evaluate_scenario(scenario: dict, desired_salary: float) -> dict:
         if target:
             inference = (
                 f"Сработало правило {target_rule['id']}: все посылки истинны "
-                "⇒ Target(x) — истина. "
+                "⇒ Целевой путь(x) — истина. "
             )
             if facts["witness_i_ind"]:
-                inference += f"{RULE_BY_ID['R5']['text']} — истина."
+                inference += f"{RULE_BY_ID['П5']['text']} — истина."
             if facts["witness_i_acad"]:
-                inference += f" {RULE_BY_ID['R6']['text']} — истина."
+                inference += f" {RULE_BY_ID['П6']['text']} — истина."
             if facts["witness_o_pay"]:
-                inference += f" {RULE_BY_ID['R9']['text']} — истина."
+                inference += f" {RULE_BY_ID['П9']['text']} — истина."
             rejected = []
         else:
             inference = (
                 f"Правило {target_rule['id']} не применимо: "
                 + "; ".join(failed)
-                + " ⇒ Target(x) — ложь."
+                + " ⇒ Целевой путь(x) — ложь."
             )
-            rejected = failed or ["ни одно правило не подтвердило Target(x)"]
+            rejected = failed or ["ни одно правило не подтвердило Целевой путь(x)"]
 
         if witnesses:
             judgement = "; ".join(witnesses)
-            judgement += "; Target(x) — истина." if target else "; Target(x) — ложь."
+            judgement += "; Целевой путь(x) — истина." if target else "; Целевой путь(x) — ложь."
         else:
             judgement = "Вариант не является свидетелем частных суждений I/O."
 
@@ -466,16 +475,16 @@ def evaluate_scenario(scenario: dict, desired_salary: float) -> dict:
 
 SQUARE_FORMULAS = {
     "ind": {
-        "A": "∀x ∈ T_ind (InDomain(x) → (Pay(x) ∧ BizTask(x)))",
-        "E": "∀x ∈ T_ind (InDomain(x) → ¬(Pay(x) ∧ BizTask(x)))",
-        "I": "∃x ∈ T_ind (InDomain(x) ∧ Pay(x) ∧ BizTask(x))",
-        "O": "∃x ∈ T_ind (InDomain(x) ∧ ¬(Pay(x) ∧ BizTask(x)))",
+        "A": "∀x ∈ T_пром (В предметной области(x) → (Оплата(x) ∧ Бизнес-задачи(x)))",
+        "E": "∀x ∈ T_пром (В предметной области(x) → ¬(Оплата(x) ∧ Бизнес-задачи(x)))",
+        "I": "∃x ∈ T_пром (В предметной области(x) ∧ Оплата(x) ∧ Бизнес-задачи(x))",
+        "O": "∃x ∈ T_пром (В предметной области(x) ∧ ¬(Оплата(x) ∧ Бизнес-задачи(x)))",
     },
     "acad": {
-        "A": "∀x ∈ T_acad (InDomain(x) → ResearchTask(x))",
-        "E": "∀x ∈ T_acad (InDomain(x) → ¬ResearchTask(x))",
-        "I": "∃x ∈ T_acad (InDomain(x) ∧ ResearchTask(x))",
-        "O": "∃x ∈ T_acad (InDomain(x) ∧ ¬ResearchTask(x))",
+        "A": "∀x ∈ T_акад (В предметной области(x) → Исследовательская работа(x))",
+        "E": "∀x ∈ T_акад (В предметной области(x) → ¬Исследовательская работа(x))",
+        "I": "∃x ∈ T_акад (В предметной области(x) ∧ Исследовательская работа(x))",
+        "O": "∃x ∈ T_акад (В предметной области(x) ∧ ¬Исследовательская работа(x))",
     },
 }
 
@@ -548,13 +557,13 @@ def evaluate_square(results: list[dict]) -> dict:
     acad_items = [item for item in in_domain if item["facts"]["track_acad"]]
 
     ind_block = _square_block(
-        "Промышленный трек T_ind",
+        "Промышленный трек",
         ind_items,
         lambda item: item["facts"]["pay"] and item["facts"]["biz"],
         SQUARE_FORMULAS["ind"],
     )
     acad_block = _square_block(
-        "Академический трек T_acad",
+        "Академический трек",
         acad_items,
         lambda item: item["facts"]["research"],
         SQUARE_FORMULAS["acad"],
@@ -562,17 +571,17 @@ def evaluate_square(results: list[dict]) -> dict:
 
     if acad_items:
         o_pay = {
-            "formula": "∃x ∈ T_acad (InDomain(x) ∧ ¬Pay(x))",
+            "formula": "∃x ∈ T_акад (В предметной области(x) ∧ ¬Оплата(x))",
             "truth": "Истина" if any(not item["facts"]["pay"] for item in acad_items) else "Ложь",
             "note": (
                 "Дополнительное суждение из лекции: академический путь с интересными "
                 "задачами не гарантирует высокую оплату на старте. Оно не входит "
-                "в квадрат, потому что его предикат (¬Pay) отличается от ResearchTask."
+                "в квадрат, потому что его предикат (¬Оплата) отличается от «Исследовательская работа»."
             ),
         }
     else:
         o_pay = {
-            "formula": "∃x ∈ T_acad (InDomain(x) ∧ ¬Pay(x))",
+            "formula": "∃x ∈ T_акад (В предметной области(x) ∧ ¬Оплата(x))",
             "truth": "—",
             "note": "Нет академических альтернатив для проверки.",
         }
@@ -636,20 +645,20 @@ def calculate(
 KB = {
     "predicates": [
         "U — рассматриваемые карьерные пути (выбранные встроенные и пользовательские)",
-        "T_ind, T_acad — промышленный и академический треки",
-        "InDomain(x) — путь входит в предметную область ИИ/ML",
-        "DataOnly(x) — работа только с данными, без обучения моделей",
-        "Pay(x), BizTask(x), ResearchTask(x), Growth(x), Format(x) — чёткие предикаты после α-среза",
-        "AcceptableGrade(x) — допустимый грейд (не Junior)",
-        "Target(x) — целевой карьерный путь",
+        "T_пром, T_акад — промышленный и академический треки",
+        "В предметной области(x) — путь входит в предметную область искусственного интеллекта и машинного обучения",
+        "Только данные(x) — работа только с данными, без обучения моделей",
+        "Оплата(x), Бизнес-задачи(x), Исследовательская работа(x), Рост(x), Формат(x) — чёткие предикаты после α-среза",
+        "Допустимый грейд(x) — допустимый грейд (не Джуниор)",
+        "Целевой путь(x) — целевой карьерный путь",
     ],
     "thresholds": [
-        "Pay: μ ≥ 0,70",
-        "BizTask: μ ≥ 0,60",
-        "ResearchTask: μ ≥ 0,60",
-        "Growth: μ ≥ 0,60",
-        "Format: μ ≥ 0,50",
-        "AcceptableGrade: не Junior",
+        "Оплата: μ ≥ 0,70",
+        "Бизнес-задачи: μ ≥ 0,60",
+        "Исследовательская работа: μ ≥ 0,60",
+        "Рост: μ ≥ 0,60",
+        "Формат: μ ≥ 0,50",
+        "Допустимый грейд: не Джуниор",
     ],
     "rules": [{"id": rule["id"], "text": rule["text"]} for rule in RULES],
     "note": (
