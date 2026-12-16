@@ -35,6 +35,15 @@
     .result:first-child { border-top:0; padding-top:0; }
     .result-head { display:flex; justify-content:space-between; gap:12px; align-items:center; }
     .badge { border-radius:999px; background:#eef2ff; color:#315bef; padding:5px 9px; font-weight:700; white-space:nowrap; }
+    .badge.ok { background:#e7f6ec; color:#18794e; }
+    .badge.no { background:#fdecec; color:#b42318; }
+    .recommendation { border:1px solid #b7e4c7; background:#f0fbf4; border-radius:10px; padding:12px; margin-bottom:14px; }
+    .recommendation.no { border-color:#f5c2c0; background:#fff5f5; }
+    .square-table { width:100%; border-collapse:collapse; margin:8px 0 14px; font-size:13px; }
+    .square-table th, .square-table td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+    .square-table th { background:#f7f9fc; }
+    .kb-list { margin:8px 0 0; padding-left:18px; font-size:14px; }
+    .kb-list li { margin:4px 0; }
     .chain { display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:8px; align-items:center; margin-top:12px; }
     .step { min-height:82px; border:1px solid var(--line); border-radius:8px; padding:10px; background:#fbfcfe; }
     .arrow { color:#98a2b3; }
@@ -81,6 +90,29 @@
       <div class="step-title"><strong>Результат пользователя</strong><small>Рейтинг и объяснение</small></div>
     </section>
 
+    <details class="card" style="margin-bottom:18px">
+      <summary><strong>База знаний: предикаты, пороги и правила вывода</strong></summary>
+      <p class="formula">{{ kb.note }}</p>
+      <div class="custom-grid" style="margin-top:10px">
+        <div>
+          <strong>Понятия и предикаты</strong>
+          <ul class="kb-list">
+            {% for item in kb.predicates %}<li>{{ item }}</li>{% endfor %}
+          </ul>
+        </div>
+        <div>
+          <strong>Пороги α-среза</strong>
+          <ul class="kb-list">
+            {% for item in kb.thresholds %}<li>{{ item }}</li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+      <strong>Правила вывода</strong>
+      <ul class="kb-list">
+        {% for rule in kb.rules %}<li><strong>{{ rule.id }}.</strong> {{ rule.text }}</li>{% endfor %}
+      </ul>
+    </details>
+
     <form method="post">
       <div class="grid">
         <section class="card">
@@ -124,7 +156,11 @@
                   <option value="T_ind" {% if custom.track == 'T_ind' %}selected{% endif %}>Промышленный трек</option>
                   <option value="T_acad" {% if custom.track == 'T_acad' %}selected{% endif %}>Академический трек</option>
                 </select>
-                <input name="custom_grades" type="text" value="{{ custom.grade }}" placeholder="Уровень">
+                <select name="custom_work_types">
+                  <option value="full" {% if custom.work_type != 'data' %}selected{% endif %}>Полный цикл ML/AI</option>
+                  <option value="data" {% if custom.work_type == 'data' %}selected{% endif %}>Только работа с данными (вне области)</option>
+                </select>
+                <input name="custom_grades" type="text" value="{{ custom.grade }}" placeholder="Уровень (не Junior)">
                 <input name="custom_pays" type="number" min="0" max="100" value="{{ (custom.pay * 100)|round|int }}" placeholder="Оплата, 0–100">
                 <input name="custom_biz" type="number" min="0" max="100" value="{{ (custom.biz * 100)|round|int }}" placeholder="Бизнес-задачи, 0–100">
                 <input name="custom_research" type="number" min="0" max="100" value="{{ (custom.research * 100)|round|int }}" placeholder="Исследования, 0–100">
@@ -146,6 +182,16 @@
           {% elif results|length == 0 %}
             <p class="empty">Выберите хотя бы один вариант.</p>
           {% else %}
+            {% if recommended %}
+              <div class="recommendation">
+                <strong>Рекомендация:</strong> {{ recommended.name }} — итоговая μ {{ recommended.membership }}.<br>
+                {{ recommended.inference }}
+              </div>
+            {% else %}
+              <div class="recommendation no">
+                <strong>Нет рекомендуемого варианта:</strong> ни один вариант не удовлетворяет обязательным ограничениям. Ниже показаны причины отказа.
+              </div>
+            {% endif %}
             {% for item in results %}
             <article class="result">
               <div class="result-head">
@@ -154,13 +200,33 @@
                   <div class="formula">{{ item.track_name }} · Уровень: {{ item.grade }}</div>
                   <div class="math">$$\mu_{\text{итоговая}} = {{ item.membership }}$$</div>
                 </div>
-                <span class="badge">{{ (item.membership * 100)|round(1) }}%</span>
+                <div>
+                  <span class="badge">{{ (item.membership * 100)|round(1) }}%</span>
+                  {% if item.target %}
+                    <span class="badge ok">Целевой</span>
+                  {% else %}
+                    <span class="badge no">Не целевой</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="formula" style="margin-top:8px">
+                μ по критериям:
+                {% for row in item.membership_rows %}
+                  {{ row.label }} = {{ "%.2f"|format(row.mu) }}{% if not loop.last %} · {% endif %}
+                {% endfor %}
+              </div>
+              <div class="formula">
+                Вклад в итог:
+                {% for row in item.membership_rows %}
+                  {{ row.label }} = {{ "%.3f"|format(row.contribution) }}{% if not loop.last %} · {% endif %}
+                {% endfor %}
               </div>
 
               <div class="chain">
                 <div class="step">
                   <strong>Посылки</strong><br>
-                  {{ item.premises[0] }}<br>{{ item.premises[1] }}
+                  {% for premise in item.premises %}{{ premise }}<br>{% endfor %}
                 </div>
                 <div class="arrow">→</div>
                 <div class="step"><strong>Умозаключение</strong><br>{{ item.inference }}</div>
@@ -173,19 +239,45 @@
               </div>
 
               <div class="square">
-                <strong>Квадрат суждений:</strong>
-                <span>$$A:\ \forall x\,(\text{В предметной области}(x)\rightarrow(\text{Оплата}(x)\land\text{Бизнес-задачи}(x)))$$</span>
-                <span>$$E:\ \forall x\,\neg(\text{Оплата}(x)\land\text{Бизнес-задачи}(x))$$</span>
-                <span>$$I:\ \exists x\,(\text{Оплата}(x)\land\text{Бизнес-задачи}(x))$$</span>
-                <span>$$O:\ \exists x\,\neg\text{Оплата}(x)$$</span>
-                <span><strong>Применено: {{ item.judgement }}</strong></span>
+                <strong>Суждение:</strong> {{ item.judgement }}
               </div>
+              {% if item.rejected_reasons %}
+              <div class="formula">Ограничения: {{ item.rejected_reasons|join('; ') }}</div>
+              {% endif %}
             </article>
             {% endfor %}
           {% endif %}
         </section>
       </div>
     </form>
+
+    {% if square %}
+    <section class="card" style="margin-top:18px">
+      <h2>Квадрат суждений по рассмотренным альтернативам</h2>
+      {% for sq_block in square.blocks %}
+        <h3>{{ sq_block.title }}</h3>
+        {% if sq_block.available %}
+        <table class="square-table">
+          <thead>
+            <tr><th>Тип</th><th>Формула</th><th>Истинность</th></tr>
+          </thead>
+          <tbody>
+            {% for row in sq_block.rows %}
+            <tr><td><strong>{{ row.letter }}</strong></td><td>{{ row.formula }}</td><td>{{ row.truth }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="formula">{{ sq_block.note }}</p>
+        {% endif %}
+      {% endfor %}
+      <p class="formula">{{ square.consistency }}</p>
+      <p class="formula">
+        <strong>Дополнительное суждение:</strong> {{ square.o_pay.formula }} — {{ square.o_pay.truth }}.
+        {{ square.o_pay.note }}
+      </p>
+    </section>
+    {% endif %}
   </main>
   <template id="custom-template">
     <div class="custom-block">
@@ -195,7 +287,11 @@
           <option value="T_ind">Промышленный трек</option>
           <option value="T_acad">Академический трек</option>
         </select>
-        <input name="custom_grades" type="text" placeholder="Уровень, например Средний+">
+        <select name="custom_work_types">
+          <option value="full">Полный цикл ML/AI</option>
+          <option value="data">Только работа с данными (вне области)</option>
+        </select>
+        <input name="custom_grades" type="text" placeholder="Уровень (не Junior)">
         <input name="custom_pays" type="number" min="0" max="100" value="50" placeholder="Оплата, 0–100">
         <input name="custom_biz" type="number" min="0" max="100" value="50" placeholder="Бизнес-задачи, 0–100">
         <input name="custom_research" type="number" min="0" max="100" value="50" placeholder="Исследования, 0–100">
