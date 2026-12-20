@@ -1,168 +1,261 @@
-"""База знаний и механизм принятия решений.
-
-Модуль намеренно небольшой: понятия, факты, правила, нечёткие функции
-принадлежности и прямой вывод. Никаких внешних библиотек и БД.
-"""
+"""База знаний и механизм принятия решений."""
 
 from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+
+DATA_PATH = Path(__file__).resolve().parent / "data" / "kb.json"
+EXPECTED_CRITERIA = {"pay", "biz", "research", "growth", "format"}
+EXPECTED_THRESHOLDS = EXPECTED_CRITERIA
+EXPECTED_TRACKS = {"T_ind", "T_acad"}
+EXPECTED_FORMATS = {"office", "hybrid", "remote"}
+EXPECTED_WORK_TYPES = {"model_lifecycle", "data_only"}
+EXPECTED_SCENARIO_IDS = {
+    "ml", "ai", "mlops", "ai_infrastructure", "ai_research", "postgrad"
+}
+
+
+class KnowledgeDataError(ValueError):
+    """Raised when the declarative knowledge base is invalid."""
+
+
+def _validate_data(data: Any, source: Path) -> dict[str, Any]:
+    def fail(message: str) -> None:
+        raise KnowledgeDataError(f"Ошибка базы знаний {source}: {message}")
+
+    if not isinstance(data, dict):
+        fail("корень JSON должен быть объектом")
+    for key in ("criteria", "thresholds", "membership", "tracks", "work_types",
+                "scenarios", "rules", "defaults", "concepts", "predicates",
+                "hard_criteria"):
+        if key not in data:
+            fail(f"отсутствует обязательный раздел «{key}»")
+    criteria = data["criteria"]
+    if not isinstance(criteria, list) or len(criteria) != len(EXPECTED_CRITERIA) or {
+        row.get("key") for row in criteria if isinstance(row, dict)
+    } != EXPECTED_CRITERIA:
+        fail("criteria должен содержать ровно pay, biz, research, growth, format")
+    thresholds = data["thresholds"]
+    if not isinstance(thresholds, dict) or set(thresholds) != EXPECTED_THRESHOLDS:
+        fail("thresholds должен содержать пороги для всех критериев")
+    for key, threshold in thresholds.items():
+        if not isinstance(threshold, (int, float)) or not 0 <= threshold <= 1:
+            fail(f"порог {key} должен быть числом от 0 до 1")
+    try:
+        if data["membership"]["pay"]["kind"] != "salary_ratio":
+            fail("membership.pay.kind должен быть salary_ratio")
+        linear = data["membership"]["linear"]
+        for key in ("biz", "research", "growth"):
+            spec = linear[key]
+            if not (0 <= spec["low"] < spec["high"] <= 100):
+                fail(f"неверные границы линейной функции {key}")
+        formats = data["membership"]["formats"]
+        if set(formats) != EXPECTED_FORMATS:
+            fail("formats должен содержать office, hybrid и remote")
+        if any(
+            not isinstance(item["label"], str)
+            or not isinstance(item["membership"], (int, float))
+            or not math.isfinite(item["membership"])
+            or not 0 <= item["membership"] <= 1
+            for item in formats.values()
+        ):
+            fail("значения μ для форматов должны быть от 0 до 1")
+    except (KeyError, TypeError) as error:
+        fail(f"неверная схема membership: {error}")
+    if not isinstance(data["scenarios"], list) or {
+        scenario.get("id") for scenario in data["scenarios"] if isinstance(scenario, dict)
+    } != EXPECTED_SCENARIO_IDS:
+        fail("scenarios должен содержать шесть встроенных альтернатив из задания")
+    scenario_ids: set[str] = set()
+    required_scenario = {
+        "id", "name", "track", "work_type", "salary", "biz",
+        "research", "growth", "format", "grade",
+    }
+    for scenario in data["scenarios"]:
+        if not isinstance(scenario, dict) or not required_scenario <= set(scenario):
+            fail("каждая альтернатива должна содержать все поля сценария")
+        if (
+            not isinstance(scenario["id"], str)
+            or not scenario["id"]
+            or not isinstance(scenario["name"], str)
+            or not scenario["name"].strip()
+        ):
+            fail("id и название альтернативы должны быть непустыми строками")
+        if scenario["id"] in scenario_ids:
+            fail(f"повторяется id альтернативы {scenario['id']!r}")
+        scenario_ids.add(scenario["id"])
+        if not isinstance(scenario["track"], str) or scenario["track"] not in EXPECTED_TRACKS:
+            fail(f"недопустимый трек в альтернативе {scenario['id']}")
+        if not isinstance(scenario["work_type"], str) or scenario["work_type"] not in EXPECTED_WORK_TYPES:
+            fail(f"недопустимый тип работы в альтернативе {scenario['id']}")
+        if not isinstance(scenario["format"], str) or scenario["format"] not in EXPECTED_FORMATS:
+            fail(f"недопустимый формат в альтернативе {scenario['id']}")
+        if not isinstance(scenario["grade"], str):
+            fail(f"grade должен быть строкой в альтернативе {scenario['id']}")
+        for field in ("salary", "biz", "research", "growth"):
+            value = scenario[field]
+            minimum = 0 if field == "salary" else 0
+            maximum = None if field == "salary" else 100
+            if not isinstance(value, (int, float)) or not math.isfinite(value) or value < minimum or (
+                maximum is not None and value > maximum
+            ):
+                fail(f"неверное значение {field} у альтернативы {scenario['id']}")
+    if not isinstance(data["rules"], list) or len(data["rules"]) != 9:
+        fail("rules должен содержать девять правил П1–П9")
+    rule_ids: set[str] = set()
+    for rule in data["rules"]:
+        if not isinstance(rule, dict) or not {"id", "text", "conditions", "conclusions"} <= set(rule):
+            fail("каждое правило должно содержать id, text, conditions и conclusions")
+        if not isinstance(rule["id"], str) or not isinstance(rule["text"], str):
+            fail("id и text каждого правила должны быть строками")
+        if rule["id"] in rule_ids:
+            fail(f"повторяется id правила {rule['id']!r}")
+        if not rule["conditions"] or not rule["conclusions"]:
+            fail(f"у правила {rule['id']} должны быть условия и заключения")
+        if any(
+            not isinstance(condition, dict)
+            or not {"fact", "equals", "text"} <= set(condition)
+            or not isinstance(condition["fact"], str)
+            or not isinstance(condition["equals"], bool)
+            or not isinstance(condition["text"], str)
+            for condition in rule["conditions"]
+        ):
+            fail(f"неверное условие правила {rule['id']}")
+        if not isinstance(rule["conclusions"], dict) or any(
+            not isinstance(key, str) or not isinstance(value, bool)
+            for key, value in rule["conclusions"].items()
+        ):
+            fail(f"неверные заключения правила {rule['id']}")
+        rule_ids.add(rule["id"])
+    if rule_ids != {f"П{number}" for number in range(1, 10)}:
+        fail("идентификаторы правил должны быть П1–П9")
+    defaults = data["defaults"]
+    if not isinstance(defaults, dict):
+        fail("defaults должен быть объектом")
+    if not isinstance(defaults.get("weights"), dict) or set(defaults["weights"]) != EXPECTED_CRITERIA:
+        fail("значения defaults.weights должны быть указаны для всех критериев")
+    if (
+        not isinstance(defaults.get("desired_salary"), (int, float))
+        or not math.isfinite(defaults["desired_salary"])
+        or defaults["desired_salary"] < 0
+        or any(
+            not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value < 0
+            for value in defaults["weights"].values()
+        )
+    ):
+        fail("значения по умолчанию для зарплаты и весов должны быть конечными и неотрицательными")
+    if not isinstance(defaults.get("selected_ids"), list) or not set(
+        defaults["selected_ids"]
+    ) <= scenario_ids:
+        fail("defaults.selected_ids должен ссылаться на встроенные альтернативы")
+    return data
+
+
+def load_knowledge(path: Path | str | None = None) -> dict[str, Any]:
+    source = Path(path) if path is not None else DATA_PATH
+    try:
+        with source.open(encoding="utf-8") as file:
+            data = json.load(file)
+    except OSError as error:
+        raise KnowledgeDataError(f"Не удалось прочитать базу знаний {source}: {error}") from error
+    except json.JSONDecodeError as error:
+        raise KnowledgeDataError(
+            f"Некорректный JSON базы знаний {source}, строка {error.lineno}: {error.msg}"
+        ) from error
+    return _validate_data(data, source)
+
+
+KB_DATA = load_knowledge()
+CRITERIA = tuple(
+    (row["key"], row["predicate"], row["label"]) for row in KB_DATA["criteria"]
+)
+SCENARIOS = tuple(
+    {
+        **scenario,
+        "track_name": KB_DATA["tracks"][scenario["track"]],
+    }
+    for scenario in KB_DATA["scenarios"]
+)
+THRESHOLDS = KB_DATA["thresholds"]
+MEMBERSHIP_SPECS = KB_DATA["membership"]["linear"]
+FORMAT_MEMBERSHIPS = {
+    key: value["membership"] for key, value in KB_DATA["membership"]["formats"].items()
+}
+RULES = KB_DATA["rules"]
+RULE_BY_ID = {rule["id"]: rule for rule in RULES}
+CRITERIA_SHORT = {criterion[0]: criterion[1] for criterion in CRITERIA}
 
 
 def clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, value))
 
 
-def triangular_membership(value: float, low: float, center: float, high: float) -> float:
-    """Оставлено как общая функция принадлежности (обратная совместимость)."""
-    if value <= low or value >= high:
-        return 0.0
-    if value == center:
-        return 1.0
-    if value < center:
-        return (value - low) / (center - low)
-    return (high - value) / (high - center)
-
-
-CRITERIA = (
-    ("pay", "Оплата", "Уровень оплаты"),
-    ("biz", "Бизнес‑задачи", "Влияние на задачи бизнеса"),
-    ("research", "Исследовательская работа", "Интерес к научным задачам"),
-    ("growth", "Рост", "Карьерный рост"),
-    ("format", "Формат", "Гибрид или удалённая работа"),
-)
-
-SCENARIOS = (
-    {
-        "id": "ml",
-        "name": "Инженер машинного обучения",
-        "track": "T_ind",
-        "track_name": "Промышленный трек",
-        "pay": 0.85,
-        "biz": 0.90,
-        "research": 0.45,
-        "growth": 0.80,
-        "format": 0.85,
-        "grade": "Средний и выше",
-    },
-    {
-        "id": "ai",
-        "name": "Инженер искусственного интеллекта",
-        "track": "T_ind",
-        "track_name": "Промышленный трек",
-        "pay": 0.80,
-        "biz": 0.95,
-        "research": 0.55,
-        "growth": 0.85,
-        "format": 0.80,
-        "grade": "Средний и выше",
-    },
-    {
-        "id": "mlops",
-        "name": "Инженер операций машинного обучения",
-        "track": "T_ind",
-        "track_name": "Промышленный трек",
-        "pay": 0.88,
-        "biz": 0.80,
-        "research": 0.25,
-        "growth": 0.75,
-        "format": 0.90,
-        "grade": "Средний и выше",
-    },
-    {
-        "id": "postgrad",
-        "name": "Аспирантура",
-        "track": "T_acad",
-        "track_name": "Академический трек",
-        "pay": 0.35,
-        "biz": 0.20,
-        "research": 0.95,
-        "growth": 0.70,
-        "format": 0.60,
-        "grade": "Исследователь",
-    },
-)
-
-# Пороги α-среза: превращают нечёткую оценку в чёткий предикат.
-THRESHOLDS = {
-    "pay": 0.70,
-    "biz": 0.60,
-    "research": 0.60,
-    "growth": 0.60,
-    "format": 0.50,
-}
-
-# Настроение функций принадлежности для «высокого» уровня критерия.
-MEMBERSHIP_SPECS = {
-    "biz": (30.0, 80.0),
-    "research": (20.0, 70.0),
-    "growth": (30.0, 80.0),
-    "format": (40.0, 80.0),
-}
-
-CRITERIA_SHORT = {key: predicate for key, predicate, _label in CRITERIA}
-
-
 def linear_membership(value: float, low: float, high: float) -> float:
-    """Линейная функция принадлежности нечёткому множеству «высокий уровень»."""
     if high <= low:
         return 1.0 if value >= high else 0.0
     return clamp((value - low) / (high - low))
 
 
-def offered_salary(scenario: dict) -> float:
-    """Переводит нормированную оценку оплаты в условную зарплату."""
-    return float(scenario["pay"]) * 200.0
+def offered_salary(scenario: dict[str, Any]) -> float:
+    return float(scenario["salary"])
 
 
 def salary_membership(offered: float, desired: float) -> float:
-    """Степень соответствия предложения желаемой оплате.
-
-    Функция монотонна: чем выше предложение, тем не меньше μ; желаемая
-    зарплата 0 означает «подходит любое предложение».
-    """
     if desired <= 0:
-        return 1.0
-    if offered >= desired:
         return 1.0
     return clamp(offered / desired)
 
 
-def criterion_memberships(scenario: dict, desired_salary: float) -> dict[str, float]:
+def criterion_memberships(
+    scenario: dict[str, Any], desired_salary: float
+) -> dict[str, float]:
     memberships = {
         "pay": salary_membership(offered_salary(scenario), desired_salary),
+        "format": FORMAT_MEMBERSHIPS[scenario["format"]],
     }
-    for key, (low, high) in MEMBERSHIP_SPECS.items():
-        raw = float(scenario[key]) * 100.0
-        memberships[key] = linear_membership(raw, low, high)
+    for key, spec in MEMBERSHIP_SPECS.items():
+        memberships[key] = linear_membership(
+            float(scenario[key]), float(spec["low"]), float(spec["high"])
+        )
     return memberships
 
 
 def grade_acceptable(grade: str) -> bool:
     text = (grade or "").strip().lower()
     if not text or text in {"не указан", "не указана"}:
-        return True
-    return not any(token in text for token in ("junior", "джун", "стажер", "стажёр"))
+        return False
+    return not any(
+        token in text
+        for token in ("junior", "джун", "стажер", "стажёр", "intern", "не указан")
+    )
 
 
-def build_facts(scenario: dict, memberships: dict[str, float]) -> dict:
-    work_type = str(scenario.get("work_type", "full"))
-    data_only = work_type == "data"
+def build_facts(
+    scenario: dict[str, Any], memberships: dict[str, float]
+) -> dict[str, Any]:
+    is_data_only = scenario.get("work_type") == "data_only"
     pay_ok = memberships["pay"] >= THRESHOLDS["pay"]
     biz_ok = memberships["biz"] >= THRESHOLDS["biz"]
     research_ok = memberships["research"] >= THRESHOLDS["research"]
     growth_ok = memberships["growth"] >= THRESHOLDS["growth"]
     format_ok = memberships["format"] >= THRESHOLDS["format"]
-    grade_ok = grade_acceptable(str(scenario.get("grade", "")))
     return {
         "track_ind": scenario.get("track") == "T_ind",
         "track_acad": scenario.get("track") == "T_acad",
-        "data_only": data_only,
-        "in_domain": not data_only,
+        "data_only": is_data_only,
+        "in_domain": not is_data_only,
         "pay": pay_ok,
         "biz": biz_ok,
         "research": research_ok,
         "growth": growth_ok,
         "format": format_ok,
-        "grade_ok": grade_ok,
+        "grade_ok": grade_acceptable(str(scenario.get("grade", ""))),
         "pay_and_biz": pay_ok and biz_ok,
         "target": None,
         "witness_i_ind": None,
@@ -173,135 +266,25 @@ def build_facts(scenario: dict, memberships: dict[str, float]) -> dict:
     }
 
 
-RULES = [
-    {
-        "id": "П1",
-        "text": "Только данные(x) → ¬В предметной области(x)",
-        "when": lambda f: f["data_only"],
-        "premises": [("data_only", True, "Только данные(x)")],
-        "then": {"in_domain": False},
-    },
-    {
-        "id": "П2",
-        "text": "¬В предметной области(x) → ¬Целевой путь(x)",
-        "when": lambda f: not f["in_domain"],
-        "premises": [("in_domain", False, "В предметной области(x)")],
-        "then": {"target": False},
-    },
-    {
-        "id": "П3",
-        "text": "Промышленный трек(x) ∧ В предметной области(x) ∧ Оплата(x) ∧ Бизнес-задачи(x) ∧ Формат(x) ∧ Допустимый грейд(x) → Целевой путь(x)",
-        "when": lambda f: (
-            f["track_ind"]
-            and f["in_domain"]
-            and f["pay"]
-            and f["biz"]
-            and f["format"]
-            and f["grade_ok"]
-        ),
-        "premises": [
-            ("track_ind", True, "Промышленный трек(x)"),
-            ("in_domain", True, "В предметной области(x)"),
-            ("pay", True, "Оплата(x)"),
-            ("biz", True, "Бизнес-задачи(x)"),
-            ("format", True, "Формат(x)"),
-            ("grade_ok", True, "Допустимый грейд(x)"),
-        ],
-        "then": {"target": True},
-    },
-    {
-        "id": "П4",
-        "text": "Академический трек(x) ∧ В предметной области(x) ∧ Исследовательская работа(x) ∧ Формат(x) ∧ Допустимый грейд(x) → Целевой путь(x)",
-        "when": lambda f: (
-            f["track_acad"]
-            and f["in_domain"]
-            and f["research"]
-            and f["format"]
-            and f["grade_ok"]
-        ),
-        "premises": [
-            ("track_acad", True, "Академический трек(x)"),
-            ("in_domain", True, "В предметной области(x)"),
-            ("research", True, "Исследовательская работа(x)"),
-            ("format", True, "Формат(x)"),
-            ("grade_ok", True, "Допустимый грейд(x)"),
-        ],
-        "then": {"target": True},
-    },
-    {
-        "id": "П5",
-        "text": "Промышленный трек(x) ∧ В предметной области(x) ∧ Оплата(x) ∧ Бизнес-задачи(x) → I (промышленный трек)",
-        "when": lambda f: f["track_ind"] and f["in_domain"] and f["pay_and_biz"],
-        "premises": [
-            ("track_ind", True, "Промышленный трек(x)"),
-            ("in_domain", True, "В предметной области(x)"),
-            ("pay_and_biz", True, "Оплата(x) ∧ Бизнес-задачи(x)"),
-        ],
-        "then": {"witness_i_ind": True},
-    },
-    {
-        "id": "П6",
-        "text": "Академический трек(x) ∧ В предметной области(x) ∧ Исследовательская работа(x) → I (академический трек)",
-        "when": lambda f: f["track_acad"] and f["in_domain"] and f["research"],
-        "premises": [
-            ("track_acad", True, "Академический трек(x)"),
-            ("in_domain", True, "В предметной области(x)"),
-            ("research", True, "Исследовательская работа(x)"),
-        ],
-        "then": {"witness_i_acad": True},
-    },
-    {
-        "id": "П7",
-        "text": "Промышленный трек(x) ∧ В предметной области(x) ∧ ¬(Оплата(x) ∧ Бизнес-задачи(x)) → O (промышленный трек)",
-        "when": lambda f: f["track_ind"] and f["in_domain"] and not f["pay_and_biz"],
-        "premises": [
-            ("track_ind", True, "Промышленный трек(x)"),
-            ("in_domain", True, "В предметной области(x)"),
-            ("pay_and_biz", False, "Оплата(x) ∧ Бизнес-задачи(x)"),
-        ],
-        "then": {"witness_o_ind": True},
-    },
-    {
-        "id": "П8",
-        "text": "Академический трек(x) ∧ В предметной области(x) ∧ ¬Исследовательская работа(x) → O (академический трек)",
-        "when": lambda f: f["track_acad"] and f["in_domain"] and not f["research"],
-        "premises": [
-            ("track_acad", True, "Академический трек(x)"),
-            ("in_domain", True, "В предметной области(x)"),
-            ("research", False, "Исследовательская работа(x)"),
-        ],
-        "then": {"witness_o_acad": True},
-    },
-    {
-        "id": "П9",
-        "text": "Академический трек(x) ∧ В предметной области(x) ∧ ¬Оплата(x) → O (оплата, академический трек)",
-        "when": lambda f: f["track_acad"] and f["in_domain"] and not f["pay"],
-        "premises": [
-            ("track_acad", True, "Академический трек(x)"),
-            ("in_domain", True, "В предметной области(x)"),
-            ("pay", False, "Оплата(x)"),
-        ],
-        "then": {"witness_o_pay": True},
-    },
-]
-
-RULE_BY_ID = {rule["id"]: rule for rule in RULES}
-
-
-def forward_chain(facts: dict) -> tuple[list[dict], list[str]]:
-    """Прямой вывод: применяет правила, пока появляются новые факты."""
-    fired: list[dict] = []
+def forward_chain(
+    facts: dict[str, Any], rules: list[dict[str, Any]] | None = None
+) -> tuple[list[dict[str, Any]], list[str]]:
+    fired: list[dict[str, Any]] = []
     conflicts: list[str] = []
     fired_ids: set[str] = set()
+    rule_set = RULES if rules is None else rules
     changed = True
     while changed:
         changed = False
-        for rule in RULES:
+        for rule in rule_set:
             if rule["id"] in fired_ids:
                 continue
-            if not rule["when"](facts):
+            if not all(
+                facts.get(condition["fact"]) == condition["equals"]
+                for condition in rule["conditions"]
+            ):
                 continue
-            for key, value in rule["then"].items():
+            for key, value in rule["conclusions"].items():
                 current = facts.get(key)
                 if current is not None and current != value:
                     conflicts.append(
@@ -315,101 +298,69 @@ def forward_chain(facts: dict) -> tuple[list[dict], list[str]]:
     return fired, conflicts
 
 
-def fact_labels(scenario: dict, memberships: dict[str, float], facts: dict) -> dict[str, str]:
-    def truth(value: bool) -> str:
-        return "истина" if value else "ложь"
+def _truth(value: bool) -> str:
+    return "истина" if value else "ложь"
 
-    grade = str(scenario.get("grade", "") or "")
-    for latin in ("Junior", "junior", "JUNIOR"):
-        grade = grade.replace(latin, "Джуниор")
 
+def fact_labels(
+    scenario: dict[str, Any],
+    memberships: dict[str, float],
+    facts: dict[str, Any],
+) -> dict[str, str]:
     return {
-        "track_ind": f"Промышленный трек(x) — {truth(facts['track_ind'])}",
-        "track_acad": f"Академический трек(x) — {truth(facts['track_acad'])}",
-        "data_only": f"Только данные(x) — {truth(facts['data_only'])}",
-        "in_domain": f"В предметной области(x) — {truth(facts['in_domain'])}",
-        "pay": (
-            f"Оплата(x): μ={memberships['pay']:.2f} ≥ {THRESHOLDS['pay']:.2f} "
-            f"— {truth(facts['pay'])}"
-        ),
-        "biz": (
-            f"Бизнес-задачи(x): μ={memberships['biz']:.2f} ≥ {THRESHOLDS['biz']:.2f} "
-            f"— {truth(facts['biz'])}"
-        ),
-        "research": (
-            f"Исследовательская работа(x): μ={memberships['research']:.2f} ≥ "
-            f"{THRESHOLDS['research']:.2f} — {truth(facts['research'])}"
-        ),
-        "growth": (
-            f"Рост(x): μ={memberships['growth']:.2f} ≥ {THRESHOLDS['growth']:.2f} "
-            f"— {truth(facts['growth'])}"
-        ),
-        "format": (
-            f"Формат(x): μ={memberships['format']:.2f} ≥ {THRESHOLDS['format']:.2f} "
-            f"— {truth(facts['format'])}"
-        ),
-        "grade_ok": (
-            f"Допустимый грейд(x) ({grade}) — {truth(facts['grade_ok'])}"
-        ),
-        "pay_and_biz": f"Оплата(x) ∧ Бизнес-задачи(x) — {truth(facts['pay_and_biz'])}",
-        "target": f"Целевой путь(x) — {truth(bool(facts['target']))}",
+        "track_ind": f"Промышленный трек(x) — {_truth(facts['track_ind'])}",
+        "track_acad": f"Академический трек(x) — {_truth(facts['track_acad'])}",
+        "data_only": f"Только данные(x) — {_truth(facts['data_only'])}",
+        "in_domain": f"В предметной области(x) — {_truth(facts['in_domain'])}",
+        "pay": f"Оплата(x): μ={memberships['pay']:.2f} ≥ {THRESHOLDS['pay']:.2f} — {_truth(facts['pay'])}",
+        "biz": f"Бизнес-задачи(x): μ={memberships['biz']:.2f} ≥ {THRESHOLDS['biz']:.2f} — {_truth(facts['biz'])}",
+        "research": f"Исследовательская работа(x): μ={memberships['research']:.2f} ≥ {THRESHOLDS['research']:.2f} — {_truth(facts['research'])}",
+        "growth": f"Рост(x): μ={memberships['growth']:.2f} ≥ {THRESHOLDS['growth']:.2f} — {_truth(facts['growth'])}",
+        "format": f"Формат(x): μ={memberships['format']:.2f} ≥ {THRESHOLDS['format']:.2f} — {_truth(facts['format'])}",
+        "grade_ok": f"Допустимый грейд(x) ({scenario.get('grade') or 'не указан'}) — {_truth(facts['grade_ok'])}",
+        "pay_and_biz": f"Оплата(x) ∧ Бизнес-задачи(x) — {_truth(facts['pay_and_biz'])}",
+        "target": f"Целевой путь(x) — {_truth(bool(facts['target']))}",
     }
 
 
-def format_premises(rule: dict, facts: dict, labels: dict[str, str]) -> list[dict]:
+def format_premises(
+    rule: dict[str, Any], facts: dict[str, Any], labels: dict[str, str]
+) -> list[dict[str, Any]]:
     rows = []
-    for key, expected, text in rule["premises"]:
-        actual = facts.get(key)
-        is_true = actual == expected
+    for condition in rule["conditions"]:
+        key = condition["fact"]
         rows.append(
             {
-                "text": labels.get(key, f"{text} — {'истина' if actual else 'ложь'}"),
-                "truth": is_true,
+                "text": labels.get(
+                    key,
+                    f"{condition['text']} — {_truth(facts.get(key) == condition['equals'])}",
+                ),
+                "truth": facts.get(key) == condition["equals"],
             }
         )
     return rows
 
 
-def evaluate_scenario(scenario: dict, desired_salary: float) -> dict:
+def evaluate_scenario(scenario: dict[str, Any], desired_salary: float) -> dict[str, Any]:
     memberships = criterion_memberships(scenario, desired_salary)
     facts = build_facts(scenario, memberships)
     labels = fact_labels(scenario, memberships, facts)
     fired, conflicts = forward_chain(facts)
-
-    if facts.get("target") is None:
-        facts["target"] = False
     target = bool(facts["target"])
-
     target_rule = RULE_BY_ID["П3"] if facts["track_ind"] else RULE_BY_ID["П4"]
     target_rows = format_premises(target_rule, facts, labels)
     failed = [row["text"] for row in target_rows if not row["truth"]]
 
-    witnesses = []
-    if facts["witness_i_ind"]:
-        witnesses.append(
-            "I (промышленный трек) — истина: свидетель ∃x ∈ T_пром "
-            "(В предметной области(x) ∧ Оплата(x) ∧ Бизнес-задачи(x))"
-        )
-    if facts["witness_o_ind"]:
-        witnesses.append(
-            "O (промышленный трек) — истина: свидетель ∃x ∈ T_пром "
-            "(В предметной области(x) ∧ ¬(Оплата(x) ∧ Бизнес-задачи(x)))"
-        )
-    if facts["witness_i_acad"]:
-        witnesses.append(
-            "I (академический трек) — истина: свидетель ∃x ∈ T_акад "
-            "(В предметной области(x) ∧ Исследовательская работа(x))"
-        )
-    if facts["witness_o_acad"]:
-        witnesses.append(
-            "O (академический трек) — истина: свидетель ∃x ∈ T_акад "
-            "(В предметной области(x) ∧ ¬Исследовательская работа(x))"
-        )
-    if facts["witness_o_pay"]:
-        witnesses.append(
-            "O (оплата, академический трек) — истина: свидетель ∃x ∈ T_акад "
-            "(В предметной области(x) ∧ ¬Оплата(x))"
-        )
+    witnesses: list[str] = []
+    for key, description in (
+        ("witness_i_ind", "I (промышленный трек)"),
+        ("witness_o_ind", "O (промышленный трек)"),
+        ("witness_i_acad", "I (академический трек)"),
+        ("witness_o_acad", "O (академический трек)"),
+        ("witness_o_pay", "O (оплата, академический трек)"),
+    ):
+        if facts[key]:
+            witnesses.append(description)
 
     if not facts["in_domain"]:
         premises = [
@@ -417,47 +368,31 @@ def evaluate_scenario(scenario: dict, desired_salary: float) -> dict:
             "✗ В предметной области(x) — ложь",
             "✓ ¬Целевой путь(x) — истина",
         ]
-        inference = (
-            "П1: Только данные(x) → ¬В предметной области(x). "
-            "П2: ¬В предметной области(x) → ¬Целевой путь(x). Вариант вне предметной области."
-        )
-        judgement = (
-            "Вне универсума: Только данные(x) ⇒ ¬В предметной области(x); "
-            "суждения A/E/I/O к варианту не применяются."
-        )
-        rejected = ["работа только с данными — вне предметной области"]
+        inference = "П1 и П2: вариант только с работой над данными находится вне предметной области и не является целевым."
+        judgement = "Вне универсума рассматриваемых путей; суждения A/E/I/O к этому варианту не применяются."
+        rejected = ["Работа только с данными — вне предметной области."]
     else:
         premises = [
             ("✓ " if row["truth"] else "✗ ") + row["text"] for row in target_rows
         ]
         if target:
-            inference = (
-                f"Сработало правило {target_rule['id']}: все посылки истинны "
-                "⇒ Целевой путь(x) — истина. "
-            )
-            if facts["witness_i_ind"]:
-                inference += f"{RULE_BY_ID['П5']['text']} — истина."
-            if facts["witness_i_acad"]:
-                inference += f" {RULE_BY_ID['П6']['text']} — истина."
-            if facts["witness_o_pay"]:
-                inference += f" {RULE_BY_ID['П9']['text']} — истина."
+            inference = f"Сработало правило {target_rule['id']}: все посылки истинны ⇒ Целевой путь(x)."
             rejected = []
         else:
             inference = (
                 f"Правило {target_rule['id']} не применимо: "
                 + "; ".join(failed)
-                + " ⇒ Целевой путь(x) — ложь."
+                + " ⇒ целевой путь не подтверждён."
             )
-            rejected = failed or ["ни одно правило не подтвердило Целевой путь(x)"]
-
-        if witnesses:
-            judgement = "; ".join(witnesses)
-            judgement += "; Целевой путь(x) — истина." if target else "; Целевой путь(x) — ложь."
-        else:
-            judgement = "Вариант не является свидетелем частных суждений I/O."
-
+            rejected = failed or ["Ни одно правило не подтвердило целевой путь."]
+        judgement = (
+            "; ".join(witnesses)
+            if witnesses
+            else "Вариант не является свидетелем частных суждений I/O."
+        )
+        judgement += "; Целевой путь — " + _truth(target) + "."
     if conflicts:
-        inference += " Обнаружены конфликты правил: " + "; ".join(conflicts) + "."
+        inference += " Конфликты правил: " + "; ".join(conflicts) + "."
 
     return {
         **scenario,
@@ -469,34 +404,101 @@ def evaluate_scenario(scenario: dict, desired_salary: float) -> dict:
         "premises": premises,
         "inference": inference,
         "judgement": judgement,
+        "witnesses": witnesses,
         "rejected_reasons": rejected,
     }
 
 
 SQUARE_FORMULAS = {
     "ind": {
-        "A": "∀x ∈ T_пром (В предметной области(x) → (Оплата(x) ∧ Бизнес-задачи(x)))",
-        "E": "∀x ∈ T_пром (В предметной области(x) → ¬(Оплата(x) ∧ Бизнес-задачи(x)))",
-        "I": "∃x ∈ T_пром (В предметной области(x) ∧ Оплата(x) ∧ Бизнес-задачи(x))",
-        "O": "∃x ∈ T_пром (В предметной области(x) ∧ ¬(Оплата(x) ∧ Бизнес-задачи(x)))",
+        "A": "∀x ∈ T_ind (InDomain(x) → (Pay(x) ∧ BizTask(x)))",
+        "E": "∀x ∈ T_ind (InDomain(x) → ¬(Pay(x) ∧ BizTask(x)))",
+        "I": "∃x ∈ T_ind (InDomain(x) ∧ Pay(x) ∧ BizTask(x))",
+        "O": "∃x ∈ T_ind (InDomain(x) ∧ ¬(Pay(x) ∧ BizTask(x)))",
     },
     "acad": {
-        "A": "∀x ∈ T_акад (В предметной области(x) → Исследовательская работа(x))",
-        "E": "∀x ∈ T_акад (В предметной области(x) → ¬Исследовательская работа(x))",
-        "I": "∃x ∈ T_акад (В предметной области(x) ∧ Исследовательская работа(x))",
-        "O": "∃x ∈ T_акад (В предметной области(x) ∧ ¬Исследовательская работа(x))",
+        "A": "∀x ∈ T_acad (InDomain(x) → ResearchTask(x))",
+        "E": "∀x ∈ T_acad (InDomain(x) → ¬ResearchTask(x))",
+        "I": "∃x ∈ T_acad (InDomain(x) ∧ ResearchTask(x))",
+        "O": "∃x ∈ T_acad (InDomain(x) ∧ ¬ResearchTask(x))",
     },
 }
 
+IMMEDIATE_INFERENCES = {
+    "conversion": {
+        "A": ("I", "Некоторые P являются S", "Ограниченно: при непустом S"),
+        "E": ("E", "Ни один P не является S", "Применимо"),
+        "I": ("I", "Некоторые P являются S", "Применимо"),
+        "O": (None, "—", "Не выполняется для O"),
+    },
+    "obversion": {
+        "A": ("E", "Ни один S не является не-P", "Применимо"),
+        "E": ("A", "Все S являются не-P", "Применимо"),
+        "I": ("O", "Некоторые S не являются не-P", "Применимо"),
+        "O": ("I", "Некоторые S являются не-P", "Применимо"),
+    },
+    "contraposition": {
+        "A": ("E", "Ни один не-P не является S", "Применимо"),
+        "E": ("A", "Все P являются не-S", "Применимо"),
+        "I": (None, "—", "Не выполняется для I"),
+        "O": ("I", "Некоторые не-P являются S", "Применимо"),
+    },
+}
+INFERENCE_LABELS = {
+    "conversion": "Обращение",
+    "obversion": "Превращение",
+    "contraposition": "Противопоставление предикату",
+}
 
-def _square_block(title: str, items: list[dict], predicate, formulas: dict[str, str]) -> dict:
+
+def immediate_inferences(block_values: dict[str, bool]) -> list[dict[str, str]]:
+    rows = []
+    nonempty = block_values is not None
+    for method, mapping in IMMEDIATE_INFERENCES.items():
+        for source in ("A", "E", "I", "O"):
+            destination, derived, applicability = mapping[source]
+            source_truth = block_values[source]
+            if destination is None:
+                truth = "—"
+                status = applicability
+            elif method == "conversion" and source == "A" and not nonempty:
+                truth = "—"
+                status = "Не применимо: класс субъекта пуст"
+            elif method == "conversion" and source == "A":
+                truth = "Истина" if block_values[destination] else "Ложь"
+                if source_truth:
+                    status = applicability
+                else:
+                    status = "Не выводится: исходное A ложно"
+            else:
+                truth = "Истина" if source_truth else "Ложь"
+                status = applicability
+            rows.append(
+                {
+                    "source": source,
+                    "method": INFERENCE_LABELS[method],
+                    "derived": f"{destination}: {derived}" if destination else derived,
+                    "truth": truth,
+                    "status": status,
+                }
+            )
+    return rows
+
+
+def _square_block(
+    title: str,
+    items: list[dict[str, Any]],
+    predicate,
+    formulas: dict[str, str],
+) -> dict[str, Any]:
     if not items:
         return {
             "title": title,
             "available": False,
-            "note": "Нет рассмотренных альтернатив этого трека — квадрат не строится.",
+            "note": "Нет альтернатив этого трека в предметной области — квадрат не строится.",
             "rows": [],
             "values": {},
+            "inferences": [],
         }
     values = [bool(predicate(item)) for item in items]
     truth = {
@@ -505,11 +507,16 @@ def _square_block(title: str, items: list[dict], predicate, formulas: dict[str, 
         "I": any(values),
         "O": any(not value for value in values),
     }
+    witness_values = {
+        "I": [item["name"] for item in items if predicate(item)],
+        "O": [item["name"] for item in items if not predicate(item)],
+    }
     rows = [
         {
             "letter": letter,
             "formula": formulas[letter],
             "truth": "Истина" if truth[letter] else "Ложь",
+            "witnesses": witness_values.get(letter, []),
         }
         for letter in ("A", "E", "I", "O")
     ]
@@ -519,10 +526,11 @@ def _square_block(title: str, items: list[dict], predicate, formulas: dict[str, 
         "note": "",
         "rows": rows,
         "values": truth,
+        "inferences": immediate_inferences(truth),
     }
 
 
-def _check_consistency(blocks: list[dict]) -> str:
+def _check_consistency(blocks: list[dict[str, Any]]) -> str:
     if not any(block["available"] for block in blocks):
         return "Нет альтернатив в предметной области — проверять непротиворечивость не на чем."
     problems = []
@@ -551,11 +559,10 @@ def _check_consistency(blocks: list[dict]) -> str:
     )
 
 
-def evaluate_square(results: list[dict]) -> dict:
+def evaluate_square(results: list[dict[str, Any]]) -> dict[str, Any]:
     in_domain = [item for item in results if item["facts"]["in_domain"]]
     ind_items = [item for item in in_domain if item["facts"]["track_ind"]]
     acad_items = [item for item in in_domain if item["facts"]["track_acad"]]
-
     ind_block = _square_block(
         "Промышленный трек",
         ind_items,
@@ -568,73 +575,99 @@ def evaluate_square(results: list[dict]) -> dict:
         lambda item: item["facts"]["research"],
         SQUARE_FORMULAS["acad"],
     )
-
     if acad_items:
         o_pay = {
-            "formula": "∃x ∈ T_акад (В предметной области(x) ∧ ¬Оплата(x))",
+            "formula": "∃x ∈ T_acad (InDomain(x) ∧ ¬Pay(x))",
             "truth": "Истина" if any(not item["facts"]["pay"] for item in acad_items) else "Ложь",
-            "note": (
-                "Дополнительное суждение из лекции: академический путь с интересными "
-                "задачами не гарантирует высокую оплату на старте. Оно не входит "
-                "в квадрат, потому что его предикат (¬Оплата) отличается от «Исследовательская работа»."
-            ),
+            "note": "Дополнительное суждение лекции; оно не входит в квадрат академического блока.",
         }
     else:
         o_pay = {
-            "formula": "∃x ∈ T_акад (В предметной области(x) ∧ ¬Оплата(x))",
+            "formula": "∃x ∈ T_acad (InDomain(x) ∧ ¬Pay(x))",
             "truth": "—",
             "note": "Нет академических альтернатив для проверки.",
         }
-
+    blocks = [ind_block, acad_block]
     return {
-        "blocks": [ind_block, acad_block],
-        "consistency": _check_consistency([ind_block, acad_block]),
+        "blocks": blocks,
+        "consistency": _check_consistency(blocks),
         "o_pay": o_pay,
     }
+
+
+def _membership_details(
+    scenario: dict[str, Any],
+    memberships: dict[str, float],
+    weights: dict[str, float],
+    weight_sum: float,
+    desired_salary: float,
+) -> list[dict[str, Any]]:
+    rows = []
+    for key, predicate, label in CRITERIA:
+        mu = memberships[key]
+        threshold = THRESHOLDS[key]
+        weight = weights[key]
+        if key == "pay":
+            params = (
+                f"Зарплата {scenario['salary']:g}; желаемая {desired_salary:g}; "
+                "μ = min(1, предложение / желаемая)"
+            )
+        elif key == "format":
+            params = f"{KB_DATA['membership']['formats'][scenario['format']]['label']} → μ = {mu:.2f}"
+        else:
+            spec = MEMBERSHIP_SPECS[key]
+            params = (
+                f"{spec['formula']} (low = {spec['low']:g}, high = {spec['high']:g}); "
+                f"оценка {scenario[key]:g}/100"
+            )
+        rows.append(
+            {
+                "key": key,
+                "label": predicate,
+                "description": label,
+                "mu": round(mu, 3),
+                "threshold": threshold,
+                "margin": round(mu - threshold, 3),
+                "weight": round(weight, 2),
+                "contribution": round(mu * weight / weight_sum, 3) if weight_sum else 0.0,
+                "params": params,
+            }
+        )
+    return rows
 
 
 def calculate(
     weights: dict[str, float],
     desired_salary: float,
     selected_ids: list[str],
-    custom_scenarios: list[dict] | None = None,
-) -> list[dict]:
-    available = list(SCENARIOS) + list(custom_scenarios or [])
+    custom_scenarios: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    available = [*SCENARIOS, *(custom_scenarios or [])]
     considered = [scenario for scenario in available if scenario["id"] in selected_ids]
-    weight_sum = sum(
-        max(0.0, float(weights.get(key, 0.0))) for key, _predicate, _label in CRITERIA
-    )
-
+    normalized_weights = {
+        criterion[0]: max(0.0, float(weights.get(criterion[0], 0.0)))
+        for criterion in CRITERIA
+    }
+    weight_sum = sum(normalized_weights.values())
     results = []
     for scenario in considered:
         item = evaluate_scenario(scenario, desired_salary)
         memberships = item["memberships"]
-        weighted_sum = sum(
-            memberships[key] * max(0.0, float(weights.get(key, 0.0)))
-            for key, _predicate, _label in CRITERIA
+        score = (
+            sum(
+                memberships[criterion[0]] * normalized_weights[criterion[0]]
+                for criterion in CRITERIA
+            )
+            / weight_sum
+            if weight_sum
+            else 0.0
         )
-        score = weighted_sum / weight_sum if weight_sum else 0.0
         item["membership"] = round(clamp(score), 3)
         item["salary_membership"] = round(memberships["pay"], 3)
-
-        rows = []
-        for key, predicate, _label in CRITERIA:
-            weight = max(0.0, float(weights.get(key, 0.0)))
-            contribution = (
-                memberships[key] * weight / weight_sum if weight_sum else 0.0
-            )
-            rows.append(
-                {
-                    "key": key,
-                    "label": predicate,
-                    "mu": round(memberships[key], 3),
-                    "weight": round(weight, 1),
-                    "contribution": round(contribution, 3),
-                }
-            )
-        item["membership_rows"] = rows
+        item["membership_rows"] = _membership_details(
+            scenario, memberships, normalized_weights, weight_sum, desired_salary
+        )
         results.append(item)
-
     results.sort(
         key=lambda item: (bool(item["target"]), item["membership"]),
         reverse=True,
@@ -642,29 +675,31 @@ def calculate(
     return results
 
 
-KB = {
-    "predicates": [
-        "U — рассматриваемые карьерные пути (выбранные встроенные и пользовательские)",
-        "T_пром, T_акад — промышленный и академический треки",
-        "В предметной области(x) — путь входит в предметную область искусственного интеллекта и машинного обучения",
-        "Только данные(x) — работа только с данными, без обучения моделей",
-        "Оплата(x), Бизнес-задачи(x), Исследовательская работа(x), Рост(x), Формат(x) — чёткие предикаты после α-среза",
-        "Допустимый грейд(x) — допустимый грейд (не Джуниор)",
-        "Целевой путь(x) — целевой карьерный путь",
-    ],
-    "thresholds": [
-        "Оплата: μ ≥ 0,70",
-        "Бизнес-задачи: μ ≥ 0,60",
-        "Исследовательская работа: μ ≥ 0,60",
-        "Рост: μ ≥ 0,60",
-        "Формат: μ ≥ 0,50",
-        "Допустимый грейд: не Джуниор",
-    ],
-    "rules": [{"id": rule["id"], "text": rule["text"]} for rule in RULES],
-    "note": (
-        "Правила применяются механизмом прямого вывода. В цепочке результата "
-        "показываются сработавшие правила и истинность посылок."
-    ),
-}
+def knowledge_summary() -> dict[str, Any]:
+    return {
+        "concepts": KB_DATA["concepts"],
+        "predicates": KB_DATA["predicates"],
+        "thresholds": [
+            f"{CRITERIA_SHORT[key]}: α = {value:.2f}"
+            for key, value in THRESHOLDS.items()
+        ],
+        "formats": [
+            f"{value['label']}: μ = {value['membership']:.2f}"
+            for value in KB_DATA["membership"]["formats"].values()
+        ],
+        "functions": [
+            KB_DATA["membership"]["pay"]["formula"],
+            *(
+                f"{CRITERIA_SHORT[key]}: {spec['formula']}"
+                for key, spec in KB_DATA["membership"]["linear"].items()
+            ),
+        ],
+        "rules": [{"id": rule["id"], "text": rule["text"]} for rule in RULES],
+        "note": (
+            "База знаний загружается из kb.json и обрабатывается декларативным "
+            "интерпретатором прямого вывода."
+        ),
+    }
 
 
+KB = knowledge_summary()

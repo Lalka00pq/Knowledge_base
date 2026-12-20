@@ -1,0 +1,235 @@
+{
+  "criteria": [
+    {"key": "pay", "predicate": "Оплата", "label": "Ожидаемая зарплата"},
+    {"key": "biz", "predicate": "Бизнес-задачи", "label": "Решение задач бизнеса"},
+    {"key": "research", "predicate": "Исследовательская работа", "label": "Интерес к исследованиям"},
+    {"key": "growth", "predicate": "Рост", "label": "Карьерный рост"},
+    {"key": "format", "predicate": "Формат", "label": "Удалённый или гибридный формат"}
+  ],
+  "thresholds": {
+    "pay": 0.7,
+    "biz": 0.6,
+    "research": 0.6,
+    "growth": 0.6,
+    "format": 0.5
+  },
+  "membership": {
+    "pay": {
+      "kind": "salary_ratio",
+      "formula": "μ = min(1, предлагаемая зарплата / желаемая зарплата); при желаемой зарплате 0: μ = 1"
+    },
+    "linear": {
+      "biz": {"low": 30, "high": 80, "formula": "μ = clamp((оценка − low) / (high − low), 0, 1)"},
+      "research": {"low": 20, "high": 70, "formula": "μ = clamp((оценка − low) / (high − low), 0, 1)"},
+      "growth": {"low": 30, "high": 80, "formula": "μ = clamp((оценка − low) / (high − low), 0, 1)"}
+    },
+    "formats": {
+      "office": {"label": "Офис", "membership": 0},
+      "hybrid": {"label": "Гибрид", "membership": 0.5},
+      "remote": {"label": "Удалёнка", "membership": 1}
+    }
+  },
+  "tracks": {
+    "T_ind": "Промышленный трек",
+    "T_acad": "Академический трек"
+  },
+  "work_types": {
+    "model_lifecycle": "Работа с моделями ИИ",
+    "data_only": "Только работа с данными (вне предметной области)"
+  },
+  "grades": {
+    "description": "Допустим явно указанный грейд не ниже Middle; пустое значение и «Не указан» недопустимы."
+  },
+  "hard_criteria": [
+    {
+      "key": "grade",
+      "predicate": "Grade",
+      "label": "Явно указанный не-Junior грейд",
+      "rule": "Пустое значение, «Не указан» и Junior не проходят ограничение."
+    }
+  ],
+  "concepts": [
+    "U — множество рассматриваемых карьерных путей на горизонте 1–3 года.",
+    "T_ind и T_acad — непересекающиеся промышленные и академические треки, покрывающие U.",
+    "Целевой путь — вариант из предметной области, удовлетворяющий посылкам правила П3 или П4.",
+    "μ — степень принадлежности альтернативы нечёткому множеству по критерию."
+  ],
+  "predicates": [
+    "Pay(x) — соответствие предложения желаемой оплате.",
+    "BizTask(x) — решение задач бизнеса.",
+    "ResearchTask(x) — исследовательская работа.",
+    "Growth(x) — достаточная возможность карьерного роста.",
+    "Format(x) — гибридный или удалённый формат.",
+    "Grade(x) — явно указанный не-Junior грейд."
+  ],
+  "scenarios": [
+    {
+      "id": "ml",
+      "name": "ML Engineer",
+      "track": "T_ind",
+      "work_type": "model_lifecycle",
+      "salary": 170,
+      "biz": 90,
+      "research": 45,
+      "growth": 80,
+      "format": "hybrid",
+      "grade": "Middle+"
+    },
+    {
+      "id": "ai",
+      "name": "AI Engineer",
+      "track": "T_ind",
+      "work_type": "model_lifecycle",
+      "salary": 160,
+      "biz": 95,
+      "research": 55,
+      "growth": 85,
+      "format": "hybrid",
+      "grade": "Middle+"
+    },
+    {
+      "id": "mlops",
+      "name": "MLOps Engineer",
+      "track": "T_ind",
+      "work_type": "model_lifecycle",
+      "salary": 176,
+      "biz": 80,
+      "research": 25,
+      "growth": 75,
+      "format": "remote",
+      "grade": "Middle+"
+    },
+    {
+      "id": "ai_infrastructure",
+      "name": "AI Infrastructure Engineer",
+      "track": "T_ind",
+      "work_type": "model_lifecycle",
+      "salary": 180,
+      "biz": 82,
+      "research": 35,
+      "growth": 78,
+      "format": "hybrid",
+      "grade": "Middle"
+    },
+    {
+      "id": "ai_research",
+      "name": "AI Research Engineer",
+      "track": "T_acad",
+      "work_type": "model_lifecycle",
+      "salary": 145,
+      "biz": 55,
+      "research": 92,
+      "growth": 85,
+      "format": "remote",
+      "grade": "Middle"
+    },
+    {
+      "id": "postgrad",
+      "name": "Аспирантура",
+      "track": "T_acad",
+      "work_type": "model_lifecycle",
+      "salary": 70,
+      "biz": 20,
+      "research": 95,
+      "growth": 70,
+      "format": "hybrid",
+      "grade": "Исследователь"
+    }
+  ],
+  "rules": [
+    {
+      "id": "П1",
+      "text": "Только данные(x) → ¬В предметной области(x)",
+      "conditions": [{"fact": "data_only", "equals": true, "text": "Только данные(x)"}],
+      "conclusions": {"in_domain": false}
+    },
+    {
+      "id": "П2",
+      "text": "¬В предметной области(x) → ¬Целевой путь(x)",
+      "conditions": [{"fact": "in_domain", "equals": false, "text": "¬В предметной области(x)"}],
+      "conclusions": {"target": false}
+    },
+    {
+      "id": "П3",
+      "text": "Промышленный трек(x) ∧ В предметной области(x) ∧ Оплата(x) ∧ Бизнес-задачи(x) ∧ Рост(x) ∧ Формат(x) ∧ Допустимый грейд(x) → Целевой путь(x)",
+      "conditions": [
+        {"fact": "track_ind", "equals": true, "text": "Промышленный трек(x)"},
+        {"fact": "in_domain", "equals": true, "text": "В предметной области(x)"},
+        {"fact": "pay", "equals": true, "text": "Оплата(x)"},
+        {"fact": "biz", "equals": true, "text": "Бизнес-задачи(x)"},
+        {"fact": "growth", "equals": true, "text": "Рост(x)"},
+        {"fact": "format", "equals": true, "text": "Формат(x)"},
+        {"fact": "grade_ok", "equals": true, "text": "Допустимый грейд(x)"}
+      ],
+      "conclusions": {"target": true}
+    },
+    {
+      "id": "П4",
+      "text": "Академический трек(x) ∧ В предметной области(x) ∧ Исследовательская работа(x) ∧ Рост(x) ∧ Формат(x) ∧ Допустимый грейд(x) → Целевой путь(x)",
+      "conditions": [
+        {"fact": "track_acad", "equals": true, "text": "Академический трек(x)"},
+        {"fact": "in_domain", "equals": true, "text": "В предметной области(x)"},
+        {"fact": "research", "equals": true, "text": "Исследовательская работа(x)"},
+        {"fact": "growth", "equals": true, "text": "Рост(x)"},
+        {"fact": "format", "equals": true, "text": "Формат(x)"},
+        {"fact": "grade_ok", "equals": true, "text": "Допустимый грейд(x)"}
+      ],
+      "conclusions": {"target": true}
+    },
+    {
+      "id": "П5",
+      "text": "Промышленный трек(x) ∧ В предметной области(x) ∧ Оплата(x) ∧ Бизнес-задачи(x) → I (промышленный трек)",
+      "conditions": [
+        {"fact": "track_ind", "equals": true, "text": "Промышленный трек(x)"},
+        {"fact": "in_domain", "equals": true, "text": "В предметной области(x)"},
+        {"fact": "pay_and_biz", "equals": true, "text": "Оплата(x) ∧ Бизнес-задачи(x)"}
+      ],
+      "conclusions": {"witness_i_ind": true}
+    },
+    {
+      "id": "П6",
+      "text": "Академический трек(x) ∧ В предметной области(x) ∧ Исследовательская работа(x) → I (академический трек)",
+      "conditions": [
+        {"fact": "track_acad", "equals": true, "text": "Академический трек(x)"},
+        {"fact": "in_domain", "equals": true, "text": "В предметной области(x)"},
+        {"fact": "research", "equals": true, "text": "Исследовательская работа(x)"}
+      ],
+      "conclusions": {"witness_i_acad": true}
+    },
+    {
+      "id": "П7",
+      "text": "Промышленный трек(x) ∧ В предметной области(x) ∧ ¬(Оплата(x) ∧ Бизнес-задачи(x)) → O (промышленный трек)",
+      "conditions": [
+        {"fact": "track_ind", "equals": true, "text": "Промышленный трек(x)"},
+        {"fact": "in_domain", "equals": true, "text": "В предметной области(x)"},
+        {"fact": "pay_and_biz", "equals": false, "text": "¬(Оплата(x) ∧ Бизнес-задачи(x))"}
+      ],
+      "conclusions": {"witness_o_ind": true}
+    },
+    {
+      "id": "П8",
+      "text": "Академический трек(x) ∧ В предметной области(x) ∧ ¬Исследовательская работа(x) → O (академический трек)",
+      "conditions": [
+        {"fact": "track_acad", "equals": true, "text": "Академический трек(x)"},
+        {"fact": "in_domain", "equals": true, "text": "В предметной области(x)"},
+        {"fact": "research", "equals": false, "text": "¬Исследовательская работа(x)"}
+      ],
+      "conclusions": {"witness_o_acad": true}
+    },
+    {
+      "id": "П9",
+      "text": "Академический трек(x) ∧ В предметной области(x) ∧ ¬Оплата(x) → O (оплата, академический трек)",
+      "conditions": [
+        {"fact": "track_acad", "equals": true, "text": "Академический трек(x)"},
+        {"fact": "in_domain", "equals": true, "text": "В предметной области(x)"},
+        {"fact": "pay", "equals": false, "text": "¬Оплата(x)"}
+      ],
+      "conclusions": {"witness_o_pay": true}
+    }
+  ],
+  "defaults": {
+    "desired_salary": 120,
+    "weights": {"pay": 20, "biz": 20, "research": 20, "growth": 20, "format": 20},
+    "selected_ids": ["ml", "ai", "mlops", "ai_infrastructure", "ai_research", "postgrad"]
+  }
+}

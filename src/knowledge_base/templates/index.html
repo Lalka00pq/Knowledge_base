@@ -3,309 +3,521 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Карьерная СППР</title>
-  <script>
-    window.MathJax = {
-      tex: {
-        inlineMath: [['$', '$'], ['\\(', '\\)']],
-        displayMath: [['$$', '$$']]
-      },
-      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
-    };
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" defer></script>
+  <meta name="color-scheme" content="light">
+  <title>Карьерная траектория — СППР</title>
   <style>
-    :root { --ink:#172033; --muted:#667085; --line:#dfe4ec; --brand:#315bef; --paper:#fff; --bg:#f4f6fa; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 Arial,sans-serif; }
-    .wrap { max-width:1120px; margin:auto; padding:28px 20px 48px; }
-    h1 { margin:0 0 6px; font-size:28px; }
-    h2 { margin:0 0 14px; font-size:18px; }
-    .subtitle { color:var(--muted); margin:0 0 22px; }
-    .grid { display:grid; grid-template-columns:minmax(280px, 0.75fr) minmax(420px, 1.25fr); gap:18px; }
-    .card { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:18px; }
-    .field { display:grid; grid-template-columns:1fr 88px; gap:12px; align-items:center; margin:10px 0; }
-    .field label { color:var(--ink); }
-    .field small { display:block; color:var(--muted); }
-    input[type="number"] { width:100%; border:1px solid var(--line); border-radius:8px; padding:9px; }
-    .scenario-list { display:grid; gap:8px; margin-top:8px; }
-    .check { display:flex; gap:9px; border:1px solid var(--line); border-radius:8px; padding:10px; }
-    button { width:100%; border:0; border-radius:8px; background:var(--brand); color:white; padding:11px 14px; font-weight:700; cursor:pointer; }
-    .result { border-top:1px solid var(--line); padding:16px 0; }
-    .result:first-child { border-top:0; padding-top:0; }
-    .result-head { display:flex; justify-content:space-between; gap:12px; align-items:center; }
-    .badge { border-radius:999px; background:#eef2ff; color:#315bef; padding:5px 9px; font-weight:700; white-space:nowrap; }
-    .badge.ok { background:#e7f6ec; color:#18794e; }
-    .badge.no { background:#fdecec; color:#b42318; }
-    .recommendation { border:1px solid #b7e4c7; background:#f0fbf4; border-radius:10px; padding:12px; margin-bottom:14px; }
-    .recommendation.no { border-color:#f5c2c0; background:#fff5f5; }
-    .square-table { width:100%; border-collapse:collapse; margin:8px 0 14px; font-size:13px; }
-    .square-table th, .square-table td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
-    .square-table th { background:#f7f9fc; }
-    .kb-list { margin:8px 0 0; padding-left:18px; font-size:14px; }
-    .kb-list li { margin:4px 0; }
-    .chain { display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:8px; align-items:center; margin-top:12px; }
-    .step { min-height:82px; border:1px solid var(--line); border-radius:8px; padding:10px; background:#fbfcfe; }
-    .arrow { color:#98a2b3; }
-    .formula { color:var(--muted); font-size:13px; }
-    .math { margin:6px 0; overflow-x:auto; }
-    .math-line { color:var(--muted); font-size:13px; }
-    .square { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-    .square span { border:1px solid var(--line); border-radius:7px; padding:6px 8px; }
-    .empty { color:var(--muted); padding:18px 0; }
-    .architecture { display:grid; gap:0; margin-bottom:18px; }
-    .process-flow { display:grid; grid-template-columns:1fr 34px 1fr 34px 1fr 34px 1fr 34px 1fr; align-items:center; margin:0 0 18px; }
-    .process-flow .step-title { border:1px solid var(--line); border-radius:10px; background:var(--paper); padding:12px 8px; text-align:center; min-height:78px; display:flex; flex-direction:column; justify-content:center; }
-    .process-arrow { text-align:center; color:#98a2b3; }
-    .architecture-step { border:1px solid var(--line); border-radius:10px; background:#fbfcfe; padding:12px; text-align:center; }
-    .architecture-arrow { height:28px; display:flex; align-items:center; justify-content:center; color:#98a2b3; }
-    .custom-block { border:1px solid var(--line); border-radius:10px; padding:12px; margin-top:10px; }
-    .custom-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-    .custom-grid input, .custom-grid select { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px; }
-    .secondary-button { border:1px solid var(--brand); background:white; color:var(--brand); margin-top:10px; }
-    .remove-button { margin-top:8px; border:1px solid #cfd6e4; background:white; color:#667085; }
-    @media (max-width:760px) {
-      .grid { grid-template-columns:1fr; }
-      .chain { grid-template-columns:1fr; }
-      .arrow { text-align:center; }
-      .custom-grid { grid-template-columns:1fr; }
-      .process-flow { grid-template-columns:1fr; }
-      .process-arrow { height:24px; }
+    :root {
+      color-scheme: light;
+      --ink: #17231f;
+      --muted: #64736d;
+      --line: #dce5df;
+      --paper: #fff;
+      --canvas: #f3f6f1;
+      --green: #176b52;
+      --green-dark: #10513e;
+      --mint: #e6f3eb;
+      --gold: #f3bd58;
+      --red: #a63e38;
+      --red-bg: #fff0ed;
+      --shadow: 0 16px 42px rgb(30 55 42 / 7%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); font-size: 15px; line-height: 1.55; }
+    button, input, select { font: inherit; }
+    button, summary, input, select { accent-color: var(--green); }
+    a { color: var(--green-dark); }
+    .page { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 38px 0 72px; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; padding: 18px 0 30px; }
+    .eyebrow { color: var(--green); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { max-width: 760px; margin: 9px 0 10px; font-size: clamp(2rem, 5vw, 3.6rem); line-height: 1.04; letter-spacing: -.055em; }
+    h2 { margin: 0 0 8px; font-size: 1.35rem; letter-spacing: -.025em; }
+    h3 { margin: 24px 0 10px; font-size: 1.04rem; }
+    p { margin: 8px 0; }
+    .intro { max-width: 670px; margin: 0; color: var(--muted); font-size: 1.02rem; }
+    .hero-mark { display: grid; width: 96px; height: 96px; place-items: center; border: 1px solid #d6e5d9; border-radius: 30px; background: var(--mint); color: var(--green); font-size: 2rem; font-weight: 800; transform: rotate(3deg); }
+    .layout { display: grid; grid-template-columns: minmax(310px, .82fr) minmax(0, 1.18fr); gap: 20px; align-items: start; }
+    .stack { display: grid; gap: 18px; }
+    .panel { border: 1px solid var(--line); border-radius: 22px; background: var(--paper); box-shadow: var(--shadow); }
+    .panel-inner { padding: clamp(20px, 3vw, 30px); }
+    .section-kicker { margin-bottom: 4px; color: var(--green); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .muted, .help { color: var(--muted); }
+    .help { font-size: .84rem; }
+    .form-section + .form-section { margin-top: 25px; padding-top: 23px; border-top: 1px solid var(--line); }
+    .salary-control { margin: 16px 0 0; }
+    .field-label { display: block; margin-bottom: 6px; font-weight: 720; }
+    .control, .custom-row input, .custom-row select {
+      width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid #cbd8cf; border-radius: 10px;
+      background: #fff; color: var(--ink);
+    }
+    .control:focus, .custom-row input:focus, .custom-row select:focus, button:focus-visible, summary:focus-visible {
+      outline: 3px solid rgb(23 107 82 / 22%); outline-offset: 2px; border-color: var(--green);
+    }
+    .weight-list { display: grid; gap: 9px; margin-top: 14px; }
+    .weight-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 12px; align-items: center; }
+    .weight-row label { font-weight: 650; }
+    .weight-row small { display: block; color: var(--muted); font-weight: 400; }
+    .weight-row input { width: 100%; min-height: 40px; padding: 7px 9px; border: 1px solid #cbd8cf; border-radius: 9px; }
+    .field-error { display: block; margin-top: 4px; color: var(--red); font-size: .82rem; font-weight: 650; }
+    [aria-invalid="true"] { border-color: var(--red) !important; }
+    .alert { margin-bottom: 18px; padding: 15px 18px; border: 1px solid #e8b6ae; border-radius: 14px; background: var(--red-bg); color: #752c27; }
+    .alert strong { display: block; margin-bottom: 4px; }
+    .alert ul { margin: 5px 0 0; padding-left: 20px; }
+    .alternatives { display: grid; gap: 8px; margin-top: 12px; }
+    .alternative-option { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; transition: border-color .15s, background .15s; }
+    .alternative-option:has(input:checked) { border-color: #8bb9a3; background: #f3faf5; }
+    .alternative-option input { width: 18px; height: 18px; margin: 2px 0 0; }
+    .option-meta { display: block; color: var(--muted); font-size: .81rem; }
+    .custom-list { display: grid; gap: 12px; margin: 12px 0; }
+    .custom-row { padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: #fbfcfa; }
+    .custom-row-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .custom-row-top strong { font-size: .92rem; }
+    .custom-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .custom-field { min-width: 0; }
+    .custom-field label { display: block; margin-bottom: 4px; color: #43534b; font-size: .79rem; font-weight: 700; }
+    .custom-row input, .custom-row select { min-height: 40px; padding: 7px 9px; }
+    .button { display: inline-flex; min-height: 46px; justify-content: center; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--green); border-radius: 11px; background: var(--green); color: white; font-weight: 750; cursor: pointer; transition: background .15s, transform .15s; }
+    .button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .button-secondary { background: #fff; color: var(--green); }
+    .button-secondary:hover { background: var(--mint); color: var(--green-dark); }
+    .button-quiet { min-height: 36px; padding: 6px 10px; border-color: #d7e1da; background: transparent; color: #67766e; font-size: .82rem; }
+    .button-quiet:hover { background: #f5e9e7; color: var(--red); }
+    .submit { width: 100%; margin-top: 17px; }
+    .results-head { display: flex; justify-content: space-between; gap: 18px; align-items: start; }
+    .results-intro { margin: 0; color: var(--muted); }
+    .notice { margin-top: 17px; padding: 15px 17px; border: 1px solid #a6cbb6; border-radius: 13px; background: var(--mint); }
+    .notice.no-target { border-color: #e6b8ad; background: var(--red-bg); color: #752c27; }
+    .notice strong { display: block; font-size: 1.02rem; }
+    .ranking-wrap { overflow-x: auto; margin: 18px 0 4px; border: 1px solid var(--line); border-radius: 13px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #f6f8f5; color: #52635a; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    .rank-table { min-width: 520px; font-size: .9rem; }
+    .rank-table tr.is-recommended td { background: #f0f8f2; font-weight: 700; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 99px; background: #edf0ed; color: #516159; font-size: .75rem; font-weight: 750; white-space: nowrap; }
+    .pill.target { background: #dff1e5; color: #15583f; }
+    .pill.rejected { background: #fae7e4; color: #953932; }
+    .score { font-variant-numeric: tabular-nums; font-weight: 800; }
+    .empty { margin: 22px 0 6px; padding: 20px; border: 1px dashed #bfcec3; border-radius: 14px; color: var(--muted); text-align: center; }
+    .details-list { display: grid; gap: 10px; margin-top: 20px; }
+    .result-card { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: white; }
+    .result-card[open] { border-color: #9abda7; box-shadow: 0 8px 24px rgb(30 55 42 / 5%); }
+    .result-card summary { display: flex; min-height: 68px; justify-content: space-between; gap: 12px; align-items: center; padding: 13px 16px; cursor: pointer; list-style: none; }
+    .result-card summary::-webkit-details-marker { display: none; }
+    .result-card summary::after { content: "+"; color: var(--green); font-size: 1.4rem; font-weight: 500; }
+    .result-card[open] summary::after { content: "−"; }
+    .result-name { font-weight: 800; }
+    .result-subtitle { display: block; margin-top: 2px; color: var(--muted); font-size: .81rem; font-weight: 450; }
+    .summary-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: end; }
+    .result-content { padding: 0 16px 18px; }
+    .chain { display: grid; grid-template-columns: 1fr 30px 1fr 30px 1fr; gap: 8px; align-items: stretch; margin: 13px 0 18px; }
+    .chain-step { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fafbf9; }
+    .chain-step strong { display: block; margin-bottom: 5px; font-size: .82rem; }
+    .chain-step p, .chain-step ul { margin: 0; font-size: .84rem; }
+    .chain-step ul { padding-left: 18px; }
+    .chain-arrow { display: grid; place-items: center; color: #89a092; font-size: 1.25rem; }
+    .criterion-list { display: grid; gap: 12px; margin-top: 12px; }
+    .criterion { display: grid; grid-template-columns: minmax(145px, .7fr) minmax(120px, 1fr) minmax(170px, 1.1fr); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #edf1ed; }
+    .criterion:first-child { border-top: 0; }
+    .criterion-name { font-weight: 750; }
+    .criterion-name small { display: block; color: var(--muted); font-size: .76rem; font-weight: 450; }
+    .meter { position: relative; height: 9px; overflow: visible; border-radius: 99px; background: #e8eee9; }
+    .meter-fill { height: 100%; border-radius: inherit; background: var(--green); }
+    .meter-mark { position: absolute; top: -4px; width: 2px; height: 17px; background: #ab7620; }
+    .criterion-value { font-size: .84rem; font-variant-numeric: tabular-nums; }
+    .criterion-params { color: var(--muted); font-size: .77rem; }
+    .criterion-extra { color: #48584f; font-size: .8rem; }
+    .formula { padding: 12px 14px; border-left: 3px solid var(--gold); border-radius: 0 10px 10px 0; background: #fbf8ef; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .83rem; overflow-wrap: anywhere; }
+    .reject-list { margin: 8px 0 0; padding-left: 20px; color: var(--red); }
+    .witnesses { color: var(--muted); font-size: .82rem; }
+    .logic-panel { margin-top: 20px; }
+    .square-block + .square-block { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .square-table, .inference-table { min-width: 640px; margin-top: 10px; font-size: .82rem; }
+    .table-scroll { overflow-x: auto; }
+    .table-witness { display: block; margin-top: 4px; color: var(--muted); font-size: .77rem; }
+    .logic-note { padding: 12px 14px; border-radius: 11px; background: #f5f8f5; color: var(--muted); font-size: .85rem; }
+    .kb { margin-top: 20px; }
+    .kb summary { padding: 20px 24px; color: var(--green-dark); font-weight: 800; cursor: pointer; }
+    .kb-content { padding: 0 24px 22px; }
+    .kb-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .kb-list { margin: 8px 0 0; padding-left: 20px; }
+    .kb-list li { margin: 5px 0; }
+    .rule-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+    .rule-list li { padding: 10px 12px; border-radius: 9px; background: #f6f8f5; font-size: .84rem; }
+    .rule-list strong { color: var(--green); }
+    .footnote { margin-top: 22px; color: var(--muted); font-size: .8rem; text-align: center; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .hero-mark { width: 76px; height: 76px; border-radius: 24px; }
+      .chain { grid-template-columns: 1fr; }
+      .chain-arrow { min-height: 14px; transform: rotate(90deg); }
+      .criterion { grid-template-columns: minmax(110px, .8fr) minmax(100px, 1fr); }
+      .criterion-params { grid-column: 1 / -1; }
+    }
+    @media (max-width: 560px) {
+      .page { width: min(100% - 24px, 1120px); padding-top: 22px; }
+      .hero { grid-template-columns: 1fr auto; gap: 12px; }
+      .hero-mark { width: 54px; height: 54px; border-radius: 18px; font-size: 1.4rem; }
+      .panel { border-radius: 16px; }
+      .panel-inner { padding: 18px; }
+      .custom-grid, .kb-columns { grid-template-columns: 1fr; }
+      .results-head { display: block; }
+      .summary-badges { justify-content: start; }
+      .result-card summary { flex-wrap: wrap; }
+      .criterion { grid-template-columns: 1fr 1fr; }
+      .criterion-value { text-align: right; }
+      .criterion-params { grid-column: 1 / -1; }
+      .kb summary { padding: 17px 18px; }
+      .kb-content { padding: 0 18px 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <h1>Выбор карьерного пути после магистратуры</h1>
-    <p class="subtitle">Предметная область: искусственный интеллект и машинное обучение, горизонт 1–3 года. Универсум разделён на промышленный и академический треки.</p>
-    <section class="process-flow" aria-label="Структура системы">
-      <div class="step-title"><strong>Ввод данных пользователя</strong><small>Предпочтения и веса</small></div>
-      <div class="process-arrow">↓</div>
-      <div class="step-title"><strong>База вариантов</strong><small>Встроенные и свои направления</small></div>
-      <div class="process-arrow">↓</div>
-      <div class="step-title"><strong>Модуль обработки знаний</strong><small>Критерии и логика</small></div>
-      <div class="process-arrow">↓</div>
-      <div class="step-title"><strong>Модуль принятия решения</strong><small>Нечёткая оценка</small></div>
-      <div class="process-arrow">↓</div>
-      <div class="step-title"><strong>Результат пользователя</strong><small>Рейтинг и объяснение</small></div>
-    </section>
-
-    <details class="card" style="margin-bottom:18px">
-      <summary><strong>База знаний: предикаты, пороги и правила вывода</strong></summary>
-      <p class="formula">{{ kb.note }}</p>
-      <div class="custom-grid" style="margin-top:10px">
-        <div>
-          <strong>Понятия и предикаты</strong>
-          <ul class="kb-list">
-            {% for item in kb.predicates %}<li>{{ item }}</li>{% endfor %}
-          </ul>
-        </div>
-        <div>
-          <strong>Пороги α-среза</strong>
-          <ul class="kb-list">
-            {% for item in kb.thresholds %}<li>{{ item }}</li>{% endfor %}
-          </ul>
-        </div>
+  <main class="page">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Система поддержки принятия решений · U</div>
+        <h1>Выберите карьерную траекторию осмысленно.</h1>
+        <p class="intro">Сопоставьте свои критерии с карьерными путями в ML/AI. Каждая рекомендация раскрывает посылки, вывод, степень принадлежности и место альтернативы в квадрате суждений.</p>
       </div>
-      <strong>Правила вывода</strong>
-      <ul class="kb-list">
-        {% for rule in kb.rules %}<li><strong>{{ rule.id }}.</strong> {{ rule.text }}</li>{% endfor %}
-      </ul>
-    </details>
+      <div class="hero-mark" aria-hidden="true">∴</div>
+    </header>
 
-    <form method="post">
-      <div class="grid">
-        <section class="card">
-          <h2>Ввод данных пользователя</h2>
-          <div class="architecture">
-            <div class="architecture-step"><strong>Предпочтения и важность критериев</strong></div>
-            <div class="architecture-arrow">↓</div>
-            <div class="architecture-step"><strong>База вариантов</strong><br><small>Встроенные и заданные пользователем направления</small></div>
-          </div>
+    {% if error_summary %}
+    <section class="alert" role="alert" aria-labelledby="error-title">
+      <strong id="error-title">Не удалось выполнить расчёт</strong>
+      <ul>{% for message in error_summary %}<li>{{ message }}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
 
-          <div class="field">
-            <label for="desired_salary">Желаемый уровень оплаты<small>условные единицы / месяц</small></label>
-            <input id="desired_salary" name="desired_salary" type="number" min="0" step="1" value="{{ desired_salary }}">
-          </div>
+    <form method="post" novalidate>
+      <div class="layout">
+        <section class="panel" aria-labelledby="input-title">
+          <div class="panel-inner">
+            <div class="section-kicker">01 · Ваши условия</div>
+            <h2 id="input-title">Настройте расчёт</h2>
+            <p class="help">Укажите желаемые условия и выберите альтернативы для ранжирования. Пороговые значения определены базой знаний.</p>
 
-          {% for key, predicate, label in criteria %}
-          <div class="field">
-            <label for="{{ key }}">{{ predicate }}<small>{{ label }}</small></label>
-            <input id="{{ key }}" name="{{ key }}_weight" type="number" min="0" max="100" step="1" value="{{ weights[key] }}">
-          </div>
-          {% endfor %}
-
-          <h2 style="margin-top:18px">Альтернативы</h2>
-          <div class="scenario-list">
-            {% for scenario in scenarios %}
-            <label class="check">
-              <input type="checkbox" name="selected_ids" value="{{ scenario.id }}"
-                     {% if scenario.id in selected_ids %}checked{% endif %}>
-              <span><strong>{{ scenario.name }}</strong><br><small>{{ scenario.track_name }} · Уровень: {{ scenario.grade }}</small></span>
-            </label>
-            {% endfor %}
-          </div>
-
-          <h2 style="margin-top:18px">Ваши направления деятельности</h2>
-          <div id="custom-container">
-            {% for custom in custom_scenarios %}
-            <div class="custom-block">
-              <div class="custom-grid">
-                <input name="custom_names" type="text" required value="{{ custom.name }}" placeholder="Название направления">
-                <select name="custom_tracks">
-                  <option value="T_ind" {% if custom.track == 'T_ind' %}selected{% endif %}>Промышленный трек</option>
-                  <option value="T_acad" {% if custom.track == 'T_acad' %}selected{% endif %}>Академический трек</option>
-                </select>
-                <select name="custom_work_types">
-                  <option value="full" {% if custom.work_type != 'data' %}selected{% endif %}>Полный цикл машинного обучения и ИИ</option>
-                  <option value="data" {% if custom.work_type == 'data' %}selected{% endif %}>Только работа с данными (вне области)</option>
-                </select>
-                <input name="custom_grades" type="text" value="{{ custom.grade }}" placeholder="Уровень (не Джуниор)">
-                <input name="custom_pays" type="number" min="0" max="100" value="{{ (custom.pay * 100)|round|int }}" placeholder="Оплата, 0–100">
-                <input name="custom_biz" type="number" min="0" max="100" value="{{ (custom.biz * 100)|round|int }}" placeholder="Бизнес-задачи, 0–100">
-                <input name="custom_research" type="number" min="0" max="100" value="{{ (custom.research * 100)|round|int }}" placeholder="Исследования, 0–100">
-                <input name="custom_growth" type="number" min="0" max="100" value="{{ (custom.growth * 100)|round|int }}" placeholder="Рост, 0–100">
-                <input name="custom_formats" type="number" min="0" max="100" value="{{ (custom.format * 100)|round|int }}" placeholder="Гибкий формат, 0–100">
-              </div>
-              <button type="button" class="remove-button" onclick="this.parentElement.remove()">Удалить направление</button>
+            <div class="form-section salary-control">
+              <label class="field-label" for="desired_salary">Желаемая зарплата</label>
+              <input class="control" id="desired_salary" name="desired_salary" type="number" min="0" step="any" value="{{ desired_salary }}" required aria-invalid="{{ 'true' if errors.get('desired_salary') else 'false' }}" aria-describedby="salary-help{% if errors.get('desired_salary') %} salary-error{% endif %}">
+              <small id="salary-help" class="help">Условные единицы в месяц. Сравнивается с ожидаемым предложением.</small>
+              {% if errors.get('desired_salary') %}<span class="field-error" id="salary-error">{{ errors.get('desired_salary') }}</span>{% endif %}
             </div>
-            {% endfor %}
+
+            <div class="form-section">
+              <h3>Важность критериев</h3>
+              <p class="help">Вес задаёт вклад критерия в итоговую μ. Введите неотрицательные значения; общая сумма должна быть больше нуля.</p>
+              <div class="weight-list">
+                {% for item in criteria %}
+                {% set field = item.key ~ '_weight' %}
+                <div class="weight-row">
+                  <label for="{{ field }}">{{ item.predicate }}<small>{{ item.label }}</small></label>
+                  <input id="{{ field }}" name="{{ field }}" type="number" min="0" step="any" value="{{ weights[item.key] }}" required aria-invalid="{{ 'true' if errors.get(field) or errors.get('weights') else 'false' }}">
+                </div>
+                {% endfor %}
+                {% if errors.get('weights') %}<span class="field-error" role="alert">{{ errors.get('weights') }}</span>{% endif %}
+              </div>
+            </div>
+
+            <div class="form-section">
+              <h3>Встроенные альтернативы</h3>
+              <p class="help">Чекбоксы управляют рейтингом и рекомендацией. Квадрат суждений рассчитывается по всей доступной базе.</p>
+              {% if errors.get('selected_ids') %}<span class="field-error" role="alert">{{ errors.get('selected_ids') }}</span>{% endif %}
+              <div class="alternatives">
+                {% for scenario in scenarios %}
+                <label class="alternative-option">
+                  <input type="checkbox" name="selected_ids" value="{{ scenario.id }}" {% if scenario.id in selected_ids %}checked{% endif %}>
+                  <span><strong>{{ scenario.name }}</strong><span class="option-meta">{{ tracks[scenario.track] }} · {{ scenario.grade }} · {{ scenario.salary }} у.е./мес</span></span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="form-section">
+              <h3>Свои направления</h3>
+              <p class="help">Укажите ожидаемую зарплату, тип работы, трек и формат. Направление только с работой над данными будет отмечено как вне предметной области.</p>
+              <div class="custom-list" id="custom-container">
+                {% for custom in custom_directions %}
+                {% set idx = loop.index0 %}
+                <fieldset class="custom-row">
+                  <legend class="field-label">Направление {{ loop.index }}</legend>
+                  <div class="custom-grid">
+                    <div class="custom-field">
+                      <label for="custom-name-{{ idx }}">Название</label>
+                      <input id="custom-name-{{ idx }}" name="custom_names" value="{{ custom.name }}" required aria-invalid="{{ 'true' if custom.errors.get('name') else 'false' }}">
+                      {% if custom.errors.get('name') %}<span class="field-error">{{ custom.errors.get('name') }}</span>{% endif %}
+                    </div>
+                    <div class="custom-field">
+                      <label for="custom-track-{{ idx }}">Трек</label>
+                      <select id="custom-track-{{ idx }}" name="custom_tracks">
+                        {% for track, label in tracks.items() %}<option value="{{ track }}" {% if custom.track == track %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                      </select>
+                      {% if custom.errors.get('track') %}<span class="field-error">{{ custom.errors.get('track') }}</span>{% endif %}
+                    </div>
+                    <div class="custom-field">
+                      <label for="custom-work-{{ idx }}">Тип работы</label>
+                      <select id="custom-work-{{ idx }}" name="custom_work_types">
+                        {% for work_type, label in work_types.items() %}<option value="{{ work_type }}" {% if custom.work_type == work_type %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                      </select>
+                      {% if custom.errors.get('work_type') %}<span class="field-error">{{ custom.errors.get('work_type') }}</span>{% endif %}
+                    </div>
+                    <div class="custom-field">
+                      <label for="custom-grade-{{ idx }}">Грейд</label>
+                      <input id="custom-grade-{{ idx }}" name="custom_grades" value="{{ custom.grade }}" placeholder="Например, Middle">
+                    </div>
+                    <div class="custom-field">
+                      <label for="custom-salary-{{ idx }}">Оплата, у.е./мес</label>
+                      <input id="custom-salary-{{ idx }}" name="custom_salaries" type="number" min="0" step="any" value="{{ custom.salary }}" required aria-invalid="{{ 'true' if custom.errors.get('salary') else 'false' }}">
+                      {% if custom.errors.get('salary') %}<span class="field-error">{{ custom.errors.get('salary') }}</span>{% endif %}
+                    </div>
+                    <div class="custom-field">
+                      <label for="custom-format-{{ idx }}">Формат</label>
+                      <select id="custom-format-{{ idx }}" name="custom_formats" aria-invalid="{{ 'true' if custom.errors.get('format') else 'false' }}">
+                        {% for format, info in formats.items() %}<option value="{{ format }}" {% if custom.format == format %}selected{% endif %}>{{ info.label }}</option>{% endfor %}
+                      </select>
+                      {% if custom.errors.get('format') %}<span class="field-error">{{ custom.errors.get('format') }}</span>{% endif %}
+                    </div>
+                    {% for key, label in [('biz', 'Бизнес-задачи'), ('research', 'Исследования'), ('growth', 'Рост')] %}
+                    {% set field_name = 'custom_' ~ key %}
+                    <div class="custom-field">
+                      <label for="custom-{{ key }}-{{ idx }}">{{ label }}, 0–100</label>
+                      <input id="custom-{{ key }}-{{ idx }}" name="{{ field_name }}" type="number" min="0" max="100" step="any" value="{{ custom[key] }}" required aria-invalid="{{ 'true' if custom.errors.get(key) else 'false' }}">
+                      {% if custom.errors.get(key) %}<span class="field-error">{{ custom.errors.get(key) }}</span>{% endif %}
+                    </div>
+                    {% endfor %}
+                  </div>
+                  <button class="button button-quiet remove-direction" type="button" aria-label="Удалить направление {{ loop.index }}">Удалить направление</button>
+                </fieldset>
+                {% endfor %}
+              </div>
+              <button class="button button-secondary" id="add-direction" type="button">＋ Добавить направление</button>
+            </div>
+
+            <button class="button submit" type="submit">Рассчитать траектории <span aria-hidden="true">→</span></button>
           </div>
-          <button type="button" class="secondary-button" onclick="addCustomDirection()">Добавить своё направление</button>
-          <div style="margin-top:14px"><button type="submit">Рассчитать карьерные варианты</button></div>
         </section>
 
-        <section class="card">
-          <h2>Результат и логическая цепочка</h2>
-          {% if results is none %}
-            <p class="empty">Задайте веса и нажмите «Рассчитать».</p>
-          {% elif results|length == 0 %}
-            <p class="empty">Выберите хотя бы один вариант.</p>
-          {% else %}
-            {% if recommended %}
-              <div class="recommendation">
-                <strong>Рекомендация:</strong> {{ recommended.name }} — итоговая μ {{ recommended.membership }}.<br>
-                {{ recommended.inference }}
+        <section class="panel" aria-labelledby="results-title" aria-live="polite">
+          <div class="panel-inner">
+            <div class="results-head">
+              <div>
+                <div class="section-kicker">02 · Вывод системы</div>
+                <h2 id="results-title">Рейтинг и объяснение</h2>
+                <p class="results-intro">Сначала идут целевые пути, затем варианты по итоговой степени принадлежности.</p>
               </div>
+            </div>
+            {% if results is none %}
+            <div class="empty">Заполните условия слева и рассчитайте варианты. Результат покажет всю цепочку вывода.</div>
+            {% elif recommended %}
+            <div class="notice">
+              <strong>Рекомендация: {{ recommended.name }}</strong>
+              <span>Целевой вариант с наибольшей взвешенной μ ({{ '%.3f'|format(recommended.membership) }}).</span>
+            </div>
             {% else %}
-              <div class="recommendation no">
-                <strong>Нет рекомендуемого варианта:</strong> ни один вариант не удовлетворяет обязательным ограничениям. Ниже показаны причины отказа.
-              </div>
+            <div class="notice no-target">
+              <strong>Нет целевого варианта</strong>
+              <span>Ни один выбранный путь не подтвердил обязательные посылки. Причины указаны в карточках ниже.</span>
+            </div>
             {% endif %}
-            {% for item in results %}
-            <article class="result">
-              <div class="result-head">
-                <div>
-                  <strong>{{ loop.index }}. {{ item.name }}</strong>
-                  <div class="formula">{{ item.track_name }} · Уровень: {{ item.grade }}</div>
-                  <div class="math">$$\mu_{\text{итоговая}} = {{ item.membership }}$$</div>
-                </div>
-                <div>
-                  <span class="badge">{{ (item.membership * 100)|round(1) }}%</span>
-                  {% if item.target %}
-                    <span class="badge ok">Целевой</span>
-                  {% else %}
-                    <span class="badge no">Не целевой</span>
+
+            {% if results %}
+            <div class="ranking-wrap">
+              <table class="rank-table">
+                <thead><tr><th>Место</th><th>Альтернатива</th><th>Трек</th><th>Итоговая μ</th><th>Статус</th></tr></thead>
+                <tbody>
+                  {% for item in results %}
+                  <tr {% if recommended and item.id == recommended.id %}class="is-recommended"{% endif %}>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ item.name }}{% if recommended and item.id == recommended.id %}<span class="option-meta">Рекомендация</span>{% endif %}</td>
+                    <td>{{ item.track_name }}</td>
+                    <td class="score">{{ '%.3f'|format(item.membership) }}</td>
+                    <td><span class="pill {{ 'target' if item.target else 'rejected' }}">{{ 'Целевой' if item.target else 'Не целевой' }}</span></td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <div class="details-list" id="result-cards">
+              {% for item in results %}
+              <details class="result-card" {% if recommended and item.id == recommended.id %}open{% endif %}>
+                <summary>
+                  <span><span class="result-name">{{ item.name }}</span><span class="result-subtitle">{{ item.track_name }} · Грейд: {{ item.grade or 'не указан' }}</span></span>
+                  <span class="summary-badges"><span class="score">μ {{ '%.3f'|format(item.membership) }}</span><span class="pill {{ 'target' if item.target else 'rejected' }}">{{ 'Целевой' if item.target else 'Не целевой' }}</span></span>
+                </summary>
+                <div class="result-content">
+                  <div class="chain" aria-label="Цепочка логического вывода">
+                    <div class="chain-step">
+                      <strong>Посылки</strong>
+                      <ul>{% for premise in item.premises %}<li>{{ premise }}</li>{% endfor %}</ul>
+                    </div>
+                    <div class="chain-arrow" aria-hidden="true">→</div>
+                    <div class="chain-step">
+                      <strong>Умозаключение</strong>
+                      <p>{{ item.inference }}</p>
+                    </div>
+                    <div class="chain-arrow" aria-hidden="true">→</div>
+                    <div class="chain-step">
+                      <strong>Нечёткая оценка</strong>
+                      <p>Взвешенная средняя μ = Σ(μᵢ × весᵢ) / Σ весᵢ = <b>{{ '%.3f'|format(item.membership) }}</b></p>
+                      <p class="help">Вклад критериев приведён ниже.</p>
+                    </div>
+                  </div>
+
+                  <h3>Степень принадлежности и α-срез</h3>
+                  <div class="criterion-list">
+                    {% for row in item.membership_rows %}
+                    <div class="criterion">
+                      <div class="criterion-name">{{ row.label }}<small>вес {{ '%.2f'|format(row.weight) }} · вклад {{ '%.3f'|format(row.contribution) }}</small></div>
+                      <div>
+                        <div class="criterion-value">{{ '%.2f'|format(row.mu) }} ≥ α {{ '%.2f'|format(row.threshold) }} · запас {{ '%+.2f'|format(row.margin) }}</div>
+                        <div class="meter" role="img" aria-label="{{ row.label }}: μ {{ '%.2f'|format(row.mu) }}, порог {{ '%.2f'|format(row.threshold) }}">
+                          <div class="meter-fill" style="width: {{ row.mu * 100 }}%"></div>
+                          <span class="meter-mark" style="left: {{ row.threshold * 100 }}%"></span>
+                        </div>
+                      </div>
+                      <div class="criterion-params">{{ row.params }}</div>
+                    </div>
+                    {% endfor %}
+                    <div class="criterion">
+                      <div class="criterion-name">{{ hard_criteria[0].predicate }}<small>{{ hard_criteria[0].label }}</small></div>
+                      <div class="criterion-value">{{ 'Допустим' if item.facts.grade_ok else 'Не допустим' }}</div>
+                      <div class="criterion-params">{{ item.grade or 'Пусто' }} — {{ hard_criteria[0].rule }}</div>
+                    </div>
+                  </div>
+
+                  <h3>Формулы функций принадлежности</h3>
+                  <p class="formula">{{ membership_specs.pay.formula }}; {% for key, spec in membership_specs.linear.items() %}{{ spec.formula }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
+
+                  <h3>Квадрат и свидетели</h3>
+                  <p>{{ item.judgement }}</p>
+                  {% if item.immediate_summary %}
+                  <p class="witnesses"><strong>Непосредственные выводы по блоку:</strong> {{ item.immediate_summary|join(' · ') }}</p>
                   {% endif %}
+                  {% if item.witnesses %}<p class="witnesses">Выводы по альтернативе: {{ item.witnesses|join('; ') }}</p>{% endif %}
+                  {% if item.rejected_reasons %}
+                  <strong>Причины, по которым вариант не стал целевым:</strong>
+                  <ul class="reject-list">{% for reason in item.rejected_reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+                  {% endif %}
+                  {% if item.conflicts %}<p class="field-error">Конфликты: {{ item.conflicts|join('; ') }}</p>{% endif %}
                 </div>
-              </div>
-
-              <div class="formula" style="margin-top:8px">
-                μ по критериям:
-                {% for row in item.membership_rows %}
-                  {{ row.label }} = {{ "%.2f"|format(row.mu) }}{% if not loop.last %} · {% endif %}
-                {% endfor %}
-              </div>
-              <div class="formula">
-                Вклад в итог:
-                {% for row in item.membership_rows %}
-                  {{ row.label }} = {{ "%.3f"|format(row.contribution) }}{% if not loop.last %} · {% endif %}
-                {% endfor %}
-              </div>
-
-              <div class="chain">
-                <div class="step">
-                  <strong>Посылки</strong><br>
-                  {% for premise in item.premises %}{{ premise }}<br>{% endfor %}
-                </div>
-                <div class="arrow">→</div>
-                <div class="step"><strong>Умозаключение</strong><br>{{ item.inference }}</div>
-                <div class="arrow">→</div>
-                <div class="step">
-                  <strong>Нечёткая оценка</strong><br>
-                  <div class="math-line">$$\mu_{\text{оплата}} = {{ item.salary_membership }}$$</div>
-                  <div class="math-line">$$\mu_{\text{итоговая}} = {{ item.membership }}$$</div>
-                </div>
-              </div>
-
-              <div class="square">
-                <strong>Суждение:</strong> {{ item.judgement }}
-              </div>
-              {% if item.rejected_reasons %}
-              <div class="formula">Ограничения: {{ item.rejected_reasons|join('; ') }}</div>
-              {% endif %}
-            </article>
-            {% endfor %}
-          {% endif %}
+              </details>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
         </section>
       </div>
     </form>
 
     {% if square %}
-    <section class="card" style="margin-top:18px">
-      <h2>Квадрат суждений по рассмотренным альтернативам</h2>
-      {% for sq_block in square.blocks %}
-        <h3>{{ sq_block.title }}</h3>
-        {% if sq_block.available %}
-        <table class="square-table">
-          <thead>
-            <tr><th>Тип</th><th>Формула</th><th>Истинность</th></tr>
-          </thead>
-          <tbody>
-            {% for row in sq_block.rows %}
-            <tr><td><strong>{{ row.letter }}</strong></td><td>{{ row.formula }}</td><td>{{ row.truth }}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-        <p class="formula">{{ sq_block.note }}</p>
-        {% endif %}
-      {% endfor %}
-      <p class="formula">{{ square.consistency }}</p>
-      <p class="formula">
-        <strong>Дополнительное суждение:</strong> {{ square.o_pay.formula }} — {{ square.o_pay.truth }}.
-        {{ square.o_pay.note }}
-      </p>
+    <section class="panel logic-panel" aria-labelledby="square-title">
+      <div class="panel-inner">
+        <div class="section-kicker">03 · Формальная проверка</div>
+        <h2 id="square-title">Квадрат суждений и непосредственные умозаключения</h2>
+        <p class="help">Расчёт выполнен по всем встроенным и добавленным направлениям текущего запроса, независимо от выбора чекбоксов. Суждения оцениваются только по альтернативам внутри предметной области.</p>
+        {% for block in square.blocks %}
+        <div class="square-block">
+          <h3>{{ block.title }}</h3>
+          {% if block.available %}
+          <div class="table-scroll">
+            <table class="square-table">
+              <thead><tr><th>Суждение</th><th>Формула</th><th>Истинность</th><th>Свидетели</th></tr></thead>
+              <tbody>
+                {% for row in block.rows %}
+                <tr><td><strong>{{ row.letter }}</strong></td><td>{{ row.formula }}</td><td>{{ row.truth }}</td><td>{% if row.witnesses %}{{ row.witnesses|join(', ') }}{% else %}—{% endif %}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <h3>Непосредственные умозаключения</h3>
+          <div class="table-scroll">
+            <table class="inference-table">
+              <thead><tr><th>Исходное</th><th>Преобразование</th><th>Производное</th><th>Истинность</th><th>Применимость</th></tr></thead>
+              <tbody>
+                {% for row in block.inferences %}
+                <tr><td>{{ row.source }}</td><td>{{ row.method }}</td><td>{{ row.derived }}</td><td>{{ row.truth }}</td><td>{{ row.status }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="logic-note">{{ block.note }}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+        <p class="logic-note"><strong>Проверка непротиворечивости:</strong> {{ square.consistency }}</p>
+        <p class="logic-note"><strong>Дополнительное суждение, вне квадрата:</strong> {{ square.o_pay.formula }} — {{ square.o_pay.truth }}. {{ square.o_pay.note }}</p>
+      </div>
     </section>
     {% endif %}
-  </main>
-  <template id="custom-template">
-    <div class="custom-block">
-      <div class="custom-grid">
-        <input name="custom_names" type="text" required placeholder="Название направления">
-        <select name="custom_tracks">
-          <option value="T_ind">Промышленный трек</option>
-          <option value="T_acad">Академический трек</option>
-        </select>
-        <select name="custom_work_types">
-          <option value="full">Полный цикл машинного обучения и ИИ</option>
-          <option value="data">Только работа с данными (вне области)</option>
-        </select>
-        <input name="custom_grades" type="text" placeholder="Уровень (не Джуниор)">
-        <input name="custom_pays" type="number" min="0" max="100" value="50" placeholder="Оплата, 0–100">
-        <input name="custom_biz" type="number" min="0" max="100" value="50" placeholder="Бизнес-задачи, 0–100">
-        <input name="custom_research" type="number" min="0" max="100" value="50" placeholder="Исследования, 0–100">
-        <input name="custom_growth" type="number" min="0" max="100" value="50" placeholder="Рост, 0–100">
-        <input name="custom_formats" type="number" min="0" max="100" value="50" placeholder="Гибкий формат, 0–100">
+
+    <details class="panel kb">
+      <summary>Справочник: понятия, предикаты, функции и правила</summary>
+      <div class="kb-content">
+        <p class="help">{{ kb.note }}</p>
+        <div class="kb-columns">
+          <div>
+            <h3>Понятия</h3>
+            <ul class="kb-list">{% for item in kb.concepts %}<li>{{ item }}</li>{% endfor %}</ul>
+            <h3>Предикаты</h3>
+            <ul class="kb-list">{% for item in kb.predicates %}<li>{{ item }}</li>{% endfor %}</ul>
+          </div>
+          <div>
+            <h3>Функции принадлежности</h3>
+            <ul class="kb-list">{% for formula in kb.functions %}<li>{{ formula }}</li>{% endfor %}</ul>
+            <h3>Пороги α-среза</h3>
+            <ul class="kb-list">{% for item in kb.thresholds %}<li>{{ item }}</li>{% endfor %}</ul>
+            <h3>Категориальная функция для Format</h3>
+            <ul class="kb-list">{% for item in kb.formats %}<li>{{ item }}</li>{% endfor %}</ul>
+          </div>
+        </div>
+        <h3>Правила прямого вывода</h3>
+        <ol class="rule-list">{% for rule in kb.rules %}<li><strong>{{ rule.id }}.</strong> {{ rule.text }}</li>{% endfor %}</ol>
       </div>
-      <button type="button" class="remove-button" onclick="this.parentElement.remove()">Удалить направление</button>
-    </div>
+    </details>
+    <p class="footnote">Расчёт использует только заданные критерии, логические правила и функции принадлежности. Данные не сохраняются.</p>
+  </main>
+
+  <template id="custom-template">
+    <fieldset class="custom-row">
+      <legend class="field-label">Новое направление</legend>
+      <div class="custom-grid">
+        <div class="custom-field"><label>Название<input name="custom_names" required placeholder="Например, фриланс-проект"></label></div>
+        <div class="custom-field"><label>Трек<select name="custom_tracks">{% for track, label in tracks.items() %}<option value="{{ track }}">{{ label }}</option>{% endfor %}</select></label></div>
+        <div class="custom-field"><label>Тип работы<select name="custom_work_types">{% for work_type, label in work_types.items() %}<option value="{{ work_type }}">{{ label }}</option>{% endfor %}</select></label></div>
+        <div class="custom-field"><label>Грейд<input name="custom_grades" placeholder="Например, Middle"></label></div>
+        <div class="custom-field"><label>Оплата, у.е./мес<input name="custom_salaries" type="number" min="0" step="any" required value="120"></label></div>
+        <div class="custom-field"><label>Формат<select name="custom_formats">{% for format, info in formats.items() %}<option value="{{ format }}">{{ info.label }}</option>{% endfor %}</select></label></div>
+        <div class="custom-field"><label>Бизнес-задачи, 0–100<input name="custom_biz" type="number" min="0" max="100" step="any" required value="50"></label></div>
+        <div class="custom-field"><label>Исследования, 0–100<input name="custom_research" type="number" min="0" max="100" step="any" required value="50"></label></div>
+        <div class="custom-field"><label>Рост, 0–100<input name="custom_growth" type="number" min="0" max="100" step="any" required value="50"></label></div>
+      </div>
+      <button class="button button-quiet remove-direction" type="button">Удалить направление</button>
+    </fieldset>
   </template>
   <script>
-    function addCustomDirection() {
-      const template = document.getElementById('custom-template');
-      document.getElementById('custom-container').appendChild(template.content.cloneNode(true));
-    }
+    const customContainer = document.getElementById("custom-container");
+    document.getElementById("add-direction").addEventListener("click", () => {
+      customContainer.append(document.getElementById("custom-template").content.cloneNode(true));
+    });
+    customContainer.addEventListener("click", (event) => {
+      if (event.target.closest(".remove-direction")) {
+        event.target.closest(".custom-row").remove();
+      }
+    });
+    document.getElementById("result-cards")?.addEventListener("toggle", (event) => {
+      if (event.target.tagName !== "DETAILS" || !event.target.open) return;
+      document.querySelectorAll("#result-cards details[open]").forEach((item) => {
+        if (item !== event.target) item.open = false;
+      });
+    }, true);
   </script>
 </body>
 </html>
